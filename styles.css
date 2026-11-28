@@ -492,12 +492,13 @@ h1,h2,h3,.display{
   font-size:11.5px; font-weight:700; color:#5A4880;
   text-align:right; margin-bottom:6px; display:none;
 }
-.mission-card.state-locked .mission-locked-msg{ display:block;}
+.mission-locked-msg,
+.mission-card.state-locked .mission-locked-msg{ display:none !important;}
 /* Watermark number */
 .mission-bg-num{
-  position:absolute; bottom:-8px; right:12px;
+  position:absolute; top:64px; right:20px;
   font-size:68px; font-family:'Roboto',sans-serif; font-weight:900;
-  color:rgba(255,255,255,0.04); line-height:1;
+  color:rgba(255,255,255,0.10); line-height:1;
   pointer-events:none; user-select:none;
 }
 /* Next-up / all-cleared banner */
@@ -698,7 +699,7 @@ table.results-table td{ padding:15px; font-size:14px; border-bottom:1px solid va
   .mission-grid{ grid-template-columns:1fr; gap:10px;}
   .mission-card{ min-height:auto; padding:14px 16px 12px;}
   .mission-card-title{ font-size:15px;}
-  .mission-bg-num{ font-size:52px;}
+  .mission-bg-num{ font-size:52px; top:60px; right:16px;}
   .next-up-banner{ flex-direction:column; align-items:flex-start; gap:10px;}
   .stat-pair{ flex-direction:column;}
 

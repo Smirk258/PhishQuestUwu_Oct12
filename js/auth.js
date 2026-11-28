@@ -1,5 +1,5 @@
 // Authentication Module for PhishQuest
-// Works with login.php, Register.php, save-progress.php and logout.php when USE_SERVER is true (see app.js).
+// Works with login.php, register.php, save-progress.php and logout.php when USE_SERVER is true (see app.js).
 
 // Sets up the game state for a logged-in user (same for server accounts and local accounts)
 function startSession(user) {
@@ -42,6 +42,8 @@ async function handleLogin() {
   const password = document.getElementById('login-password').value;
   const errorElement = document.getElementById('login-error');
   errorElement.textContent = '';
+  const noticeElement = document.getElementById('login-notice');
+  if (noticeElement) noticeElement.textContent = '';
 
   if (!username || !password) {
     errorElement.textContent = 'Please enter both Student ID and password';
@@ -113,11 +115,11 @@ async function handleRegister() {
   if (USE_SERVER) {
     setBusy('register-form', true);
     try {
-      const result = await apiPost('Register.php', { firstname, lastname, username, email, password });
+      const result = await apiPost('register.php', { firstname, lastname, username, email, password });
       if (result.ok && result.data && result.data.success) {
         startSession(result.data.user);
       } else {
-        errorElement.textContent = serverProblemMessage(result, 'Register.php');
+        errorElement.textContent = serverProblemMessage(result, 'register.php');
       }
     } catch (e) {
       errorElement.textContent = serverDownMessage();
@@ -262,12 +264,161 @@ function initRegisterInputRules() {
   filterInput('register-firstname', /[^\p{L}\s'.-]/gu);
   filterInput('register-lastname', /[^\p{L}\s'.-]/gu);
   filterInput('register-username', /\D/g);
+  filterInput('forgot-code', /\D/g);
 
   document.addEventListener('keydown', (e) => {
     if (e.key === 'Escape') closeLogoutConfirm();
   });
   const overlay = document.getElementById('logout-confirm');
   if (overlay) overlay.addEventListener('click', (e) => { if (e.target === overlay) closeLogoutConfirm(); });
+}
+
+
+// ---------- Forgot password ----------
+let forgotEmail = '';
+
+function showForgot() {
+  document.querySelectorAll('.auth-tab').forEach(t => t.classList.remove('active'));
+  document.querySelectorAll('.auth-form').forEach(f => f.classList.remove('active'));
+  const tabs = document.querySelector('.auth-tabs');
+  if (tabs) tabs.style.display = 'none';
+  document.getElementById('forgot-form').classList.add('active');
+  document.getElementById('forgot-step-1').hidden = false;
+  document.getElementById('forgot-step-2').hidden = true;
+  document.getElementById('forgot-error').textContent = '';
+  document.getElementById('forgot-email').focus();
+}
+
+function backToLogin(message) {
+  const tabs = document.querySelector('.auth-tabs');
+  if (tabs) tabs.style.display = '';
+  ['forgot-email', 'forgot-code', 'forgot-password', 'forgot-confirm'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.value = '';
+  });
+  document.getElementById('forgot-error').textContent = '';
+  forgotEmail = '';
+  resetPasswordToggles();
+  const loginTab = document.querySelector('.auth-tab[data-tab="login"]');
+  if (loginTab) loginTab.click();
+  const notice = document.getElementById('login-notice');
+  if (notice) notice.textContent = (typeof message === 'string') ? message : '';
+}
+
+async function callMailScript(payload) {
+  const url = window.MAIL_SCRIPT_URL;
+  if (!url || url.indexOf('https://script.google.com/') !== 0) {
+    throw new Error('MAIL_SCRIPT_URL is not set in index.html');
+  }
+  const res = await fetch(url, {
+    method: 'POST',
+    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+    body: JSON.stringify(payload)
+  });
+  return await res.json();
+}
+
+async function handleForgotRequest(isResend) {
+  const errorElement = document.getElementById('forgot-error');
+  errorElement.textContent = '';
+
+  const email = (isResend === true ? forgotEmail : document.getElementById('forgot-email').value.trim()).toLowerCase();
+  if (!email) {
+    errorElement.textContent = 'Please enter your email';
+    return;
+  }
+  if (!/^[^\s@]+@gmail\.com$/.test(email)) {
+    errorElement.textContent = 'Please use the Gmail address you registered with';
+    return;
+  }
+
+  const btn = document.getElementById('forgot-send-btn');
+  btn.disabled = true;
+  try {
+    const result = await apiPost('forgot-password.php', { email });
+    if (!(result.ok && result.data && result.data.success)) {
+      errorElement.textContent = serverProblemMessage(result, 'forgot-password.php');
+    } else {
+      let sent = null;
+      try {
+        sent = await callMailScript({ action: 'send', email, ticket: result.data.ticket });
+      } catch (e) {
+        errorElement.textContent = String(e.message || '').indexOf('MAIL_SCRIPT_URL') === 0
+          ? e.message
+          : 'Could not reach the email service. Check your connection and try again.';
+        btn.disabled = false;
+        return;
+      }
+      if (!sent || !sent.ok) {
+        errorElement.textContent = 'Could not send the email. Try again in a minute.';
+      } else {
+        forgotEmail = email;
+        document.getElementById('forgot-step-1').hidden = true;
+        document.getElementById('forgot-step-2').hidden = false;
+        document.getElementById('forgot-notice').textContent =
+          "If there's an account for " + email + ", a 6-digit code has been sent. " +
+          "Check your spam folder too. It works for 10 minutes. We send one code a minute at most, " +
+          "so if you just asked, use the code you already have.";
+        document.getElementById('forgot-code').focus();
+      }
+    }
+  } catch (e) {
+    errorElement.textContent = serverDownMessage();
+  }
+  btn.disabled = false;
+}
+
+async function handleResetPassword() {
+  const errorElement = document.getElementById('forgot-error');
+  errorElement.textContent = '';
+
+  const code = document.getElementById('forgot-code').value.trim();
+  const password = document.getElementById('forgot-password').value;
+  const confirm = document.getElementById('forgot-confirm').value;
+
+  if (!/^\d{6}$/.test(code)) {
+    errorElement.textContent = 'Enter the 6-digit code from the email';
+    return;
+  }
+  if (password.length < 8) {
+    errorElement.textContent = 'Password must be at least 8 characters';
+    return;
+  }
+  if (password !== confirm) {
+    errorElement.textContent = 'Passwords do not match';
+    return;
+  }
+
+  const btn = document.getElementById('forgot-reset-btn');
+  btn.disabled = true;
+  try {
+    let check;
+    try {
+      check = await callMailScript({ action: 'verify', email: forgotEmail, code });
+    } catch (e) {
+      errorElement.textContent = 'Could not reach the email service. Check your connection and try again.';
+      btn.disabled = false;
+      return;
+    }
+    if (!check || !check.ok) {
+      const why = check && check.error;
+      errorElement.textContent = why === 'locked' ? 'Too many wrong tries. Send a new code.'
+        : why === 'expired' ? 'That code has expired. Send a new code.'
+        : 'That code is wrong. Check the email and try again.';
+      btn.disabled = false;
+      return;
+    }
+
+    const result = await apiPost('reset-password.php', { email: forgotEmail, token: check.token, password });
+    if (result.ok && result.data && result.data.success) {
+      backToLogin('Password updated. Log in with your new password.');
+    } else {
+      errorElement.textContent = serverProblemMessage(result, 'reset-password.php');
+    }
+  } catch (e) {
+    errorElement.textContent = serverDownMessage();
+  }
+  btn.disabled = false;
 }
 
 // Initialize authentication when DOM is ready

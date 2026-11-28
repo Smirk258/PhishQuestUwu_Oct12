@@ -364,3 +364,67 @@
     max-width: 380px;
   }
 }
+
+
+/* ---------- Forgot password ---------- */
+.auth-forgot-row {
+  display: flex;
+  justify-content: flex-end;
+  margin: -8px 0 16px;
+}
+
+.auth-link {
+  background: none;
+  border: none;
+  padding: 0;
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--auth-muted);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+.auth-link:hover,
+.auth-link:focus-visible {
+  color: var(--auth-lime);
+}
+
+.auth-forgot-title {
+  font-family: 'Inter', sans-serif;
+  font-size: 24px;
+  font-weight: 700;
+  color: var(--auth-text);
+  margin: 0 0 8px;
+}
+
+.auth-forgot-lead {
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--auth-muted);
+  margin: 0 0 20px;
+}
+
+.auth-notice {
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: var(--auth-muted);
+  background: var(--auth-panel-dark);
+  border: 1px solid var(--auth-border);
+  border-radius: 9px;
+  padding: 12px 14px;
+  margin: 0 0 18px;
+}
+
+.auth-success-message {
+  color: var(--auth-lime);
+  font-size: 12.5px;
+  margin-top: 12px;
+  text-align: center;
+  min-height: 0;
+}
+
+.auth-success-message:empty {
+  display: none;
+}
