@@ -59,6 +59,10 @@ if (!ctype_digit($username)) {
     respond(400, ["success" => false, "message" => "Student ID must contain numbers only."]);
 }
 
+if (strlen($username) > 11) {
+    respond(400, ["success" => false, "message" => "Student ID can only be up to 11 numbers."]);
+}
+
 if (strlen($password) < 8 || strlen($password) > 72) {
     respond(400, ["success" => false, "message" => "Password must be 8–72 characters."]);
 }

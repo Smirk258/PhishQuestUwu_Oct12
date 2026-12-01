@@ -1093,6 +1093,7 @@ function showScreen(screenId) {
   
   if (screenId === 'mission-hub') {
     updateMissionHub();
+    checkRankUp();   // celebrate a new rank when the player is back at the hub
   }
   
   if (screenId === 'results-screen') {
@@ -1170,14 +1171,6 @@ function syncRankPopupData() {
     heroAgent.textContent = `Agent #${AppState.currentUser.agentNumber}`;
   }
 
-  // Hero sub-text varies by rank
-  const heroSubText = {
-    'NOVICE HUNTER':    'Learning the ropes.',
-    'JUNIOR AGENT':     'Spotting the obvious traps.',
-    'SKILLED OPERATIVE':'Reading between the lines.',
-    'SENIOR AGENT':     'Catching what others miss.',
-    'MASTER HUNTER':    'Nothing phishes past you.'
-  };
   const rankIcons = {
     'NOVICE HUNTER':    'rank-1',
     'JUNIOR AGENT':     'rank-2',
@@ -1189,7 +1182,7 @@ function syncRankPopupData() {
   if (heroIcon) heroIcon.innerHTML = icon(rankIcons[rankInfo.current] || 'rank-1'); heroIcon.dataset.tier = rankTier(rankInfo.current);
   if (document.querySelector('.rank-popup-hero-sub')) {
     document.querySelector('.rank-popup-hero-sub').innerHTML =
-      `${heroSubText[rankInfo.current] || ''}<br><span id="rank-hero-agent">Agent #${AppState.currentUser ? AppState.currentUser.agentNumber : ''}</span>`;
+      `<span id="rank-hero-agent">Agent #${AppState.currentUser ? AppState.currentUser.agentNumber : ''}</span>`;
   }
 
   // Progress bar row
@@ -1232,6 +1225,75 @@ function showRankPopup() {
 function hideRankPopup() {
   document.getElementById('rank-popup').style.display = 'none';
 }
+
+// ── Rank-up popup ─────────────────────────────────────────
+// Shown on the Mission Hub the first time the player's rank is higher than the last rank they were shown.
+const RANK_TAGLINES = ['Learning the ropes.', 'Spotting the obvious traps.', 'Reading between the lines.', 'Catching what others miss.', 'Nothing phishes past you.'];
+let rankUpShowing = false;
+
+function rankSeenKey() {
+  return AppState.currentUser ? 'pq_rank_seen_' + AppState.currentUser.username : null;
+}
+function readRankSeen() {
+  const key = rankSeenKey();
+  if (!key) return null;
+  try {
+    const v = localStorage.getItem(key);
+    const n = v === null ? NaN : parseInt(v, 10);
+    return isNaN(n) ? null : n;
+  } catch (e) { return null; }
+}
+function writeRankSeen(i) {
+  const key = rankSeenKey();
+  if (!key) return;
+  try { localStorage.setItem(key, String(i)); } catch (e) { /* storage blocked: popup may repeat, nothing breaks */ }
+}
+// Called at login: remember the current rank so only NEW ranks are celebrated
+function initRankSeen() {
+  if (AppState.currentUser && readRankSeen() === null) writeRankSeen(rankIndex(AppState.score));
+}
+
+function checkRankUp() {
+  if (!AppState.currentUser || rankUpShowing) return;
+  const cur = rankIndex(AppState.score);
+  const seen = readRankSeen();
+  if (seen === null || cur < seen) { writeRankSeen(cur); return; }   // first visit on this device: no popup
+  if (cur > seen) showRankUpPopup(seen, cur);
+}
+
+function showRankUpPopup(oldIdx, newIdx) {
+  const pop = document.getElementById('rankup-popup');
+  if (!pop) return;
+  writeRankSeen(newIdx);
+  rankUpShowing = true;
+
+  const newName = RANK_NAMES[newIdx];
+  const badge = document.getElementById('rankup-badge');
+  badge.innerHTML = icon('rank-' + (newIdx + 1));
+  badge.dataset.tier = rankTier(newName);
+  document.getElementById('rankup-title').textContent = newName;
+  document.getElementById('rankup-tag').textContent = RANK_TAGLINES[newIdx] || '';
+  document.getElementById('rankup-old').textContent = RANK_NAMES[oldIdx] || '';
+  document.getElementById('rankup-new').textContent = newName;
+  document.getElementById('rankup-pts').textContent = `${AppState.score} / ${MAX_SCORE} pts`;
+
+  // short pause so the hub is visible first, then the popup appears
+  setTimeout(() => {
+    pop.style.display = 'flex';
+    if (window.SFX) SFX.rankup();
+    const btn = document.getElementById('rankup-continue-btn');
+    if (btn) btn.focus();
+  }, 450);
+}
+
+function hideRankUpPopup() {
+  const pop = document.getElementById('rankup-popup');
+  if (pop) pop.style.display = 'none';
+  rankUpShowing = false;
+}
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape' && rankUpShowing) hideRankUpPopup();
+});
 
 function getRankScore(rankName) {
   const i = RANK_NAMES.indexOf(rankName);
@@ -1304,7 +1366,9 @@ function nextPreAssessment() {
     // Pre-assessment complete, mark as completed and save
     AppState.currentUser.preAssessmentCompleted = true;
     saveUserProgress();
-    showScreen('mission-hub');
+    // First time through: walk the player through how the game works before the hub
+    if (window.Tutorial && Tutorial.pending()) Tutorial.open();
+    else showScreen('mission-hub');
   }
 }
 
@@ -1626,22 +1690,63 @@ function renderScenarioChips(scenario) {
 }
 
 // One delegated click handler for every tappable element ("hotspot")
+// True on phones/tablets (no hover). Laptops and desktops keep the normal hover behaviour.
+function isTouchOnly() {
+  return !!(window.matchMedia && window.matchMedia('(hover: none)').matches);
+}
+function linkIdleHtml() {
+  return isTouchOnly()
+    ? '<span>Tap a link once to see where it goes</span>'
+    : '<span>Hover over a link to see where it goes</span>';
+}
+
+// Touch screens cannot hover, so the first tap on a link previews its real address
+// (shown right under the link) and a second tap marks it as suspicious.
+function clearLinkPeek(container) {
+  if (container._peekEl) container._peekEl.classList.remove('peeking');
+  container.querySelectorAll('.mx-peek').forEach(n => n.remove());
+  container._peekEl = null;
+}
+function showLinkPeek(container, el) {
+  clearLinkPeek(container);
+  const peek = document.createElement('div');
+  peek.className = 'mx-peek';
+  peek.innerHTML = '<span>Link goes to:</span> ' + el.dataset.link +
+    (el.classList.contains('hs') ? '<em>Tap the link again to mark it as suspicious</em>' : '');
+  el.insertAdjacentElement('afterend', peek);
+  el.classList.add('peeking');
+  container._peekEl = el;
+  const bar = document.getElementById('mx-status');
+  if (bar) bar.innerHTML = '<span>Link goes to:</span> ' + el.dataset.link;
+}
+
 function bindHotspotClicks(container) {
   if (container._hsBound) return;
   container._hsBound = true;
   container.addEventListener('click', e => {
+    const linkEl = e.target.closest('[data-link]');
+    if (isTouchOnly()) {
+      if (linkEl && !linkEl.classList.contains('locked')) {
+        if (container._peekEl !== linkEl) { showLinkPeek(container, linkEl); return; }   // 1st tap: preview only
+      } else if (!linkEl) {
+        clearLinkPeek(container);
+      }
+    }
     const el = e.target.closest('.hs');
     if (el && !el.classList.contains('locked') && !el.classList.contains('pending')) toggleHotspot(el.dataset.hs, el);
   });
+  // Mouse hover (ignored on touch screens, where it is only a leftover of a tap)
   container.addEventListener('mouseover', e => {
+    if (isTouchOnly()) return;
     const el = e.target.closest('[data-link]');
     const bar = document.getElementById('mx-status');
     if (bar && el) bar.innerHTML = '<span>Link goes to:</span> ' + el.dataset.link;
   });
   container.addEventListener('mouseout', e => {
+    if (isTouchOnly()) return;
     const el = e.target.closest('[data-link]');
     const bar = document.getElementById('mx-status');
-    if (bar && el) bar.innerHTML = '<span>Hover over a link to see where it goes</span>';
+    if (bar && el) bar.innerHTML = linkIdleHtml();
   });
 }
 
@@ -1650,6 +1755,7 @@ function toggleHotspot(id, el) {
   if (i > -1) AppState.selectedIndicators.splice(i, 1);
   else AppState.selectedIndicators.push(id);
   el.classList.toggle('selected', AppState.selectedIndicators.includes(id));
+  if (window.SFX) SFX.select(el.classList.contains('selected'));
   updateSelectedCount();
   if (el.dataset.link) {
     const bar = document.getElementById('mx-status');
@@ -1724,7 +1830,7 @@ function renderEmailScenario(scenario, container) {
       ${e.signature ? `<p class="mx-sig${H('signature')}">${e.signature}</p>` : ''}
       ${footer}
     </div>
-    ${e.button ? '<div class="sv-status" id="mx-status"><span>Hover over a link to see where it goes</span></div>' : ''}`;
+    ${e.button ? '<div class="sv-status" id="mx-status">' + linkIdleHtml() + '</div>' : ''}`;
   container.appendChild(wrap);
 }
 
@@ -1959,18 +2065,41 @@ function updateSelectedCount() {
 function showHint() {
   const hintElement = document.getElementById('mission-hint');
   const scenario = Missions[AppState.currentMission].scenarios[AppState.currentScenario];
-  
+
   if (hintElement.style.display === 'none') {
+    // Each scenario has its own hint written in the Missions data
+    hintElement.textContent = scenario.hint || 'Look closely at the sender, the link, and any pressure to act fast.';
     hintElement.style.display = 'block';
-    hintElement.textContent = "Look closely at the domain and content for suspicious patterns.";
-    // Optional: deduct points for using hint
-    // AppState.score = Math.max(0, AppState.score - 5);
   } else {
     hintElement.style.display = 'none';
   }
 }
 
+// Pop-up shown when the player submits without selecting anything
+function showEmptySubmit() {
+  if (window.SFX) SFX.warn();
+  document.getElementById('empty-submit').classList.add('open');
+  document.getElementById('empty-submit-ok').focus();
+}
+
+function closeEmptySubmit() {
+  document.getElementById('empty-submit').classList.remove('open');
+}
+
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') closeEmptySubmit();
+});
+
+document.addEventListener('click', e => {
+  if (e.target.id === 'empty-submit') closeEmptySubmit(); // click on the dark background
+});
+
 function submitMissionFindings() {
+  if (AppState.selectedIndicators.length === 0) {
+    showEmptySubmit();
+    return;
+  }
+
   const mission = Missions[AppState.currentMission];
   const scenario = mission.scenarios[AppState.currentScenario];
   
@@ -2096,6 +2225,7 @@ function showFeedback(points, found, total, incorrect, scenario) {
   else if (found > 0) { gradeText = 'GOOD START'; gradeClass = 'ok'; }
   else { gradeText = 'KEEP LOOKING'; gradeClass = 'miss'; }
   if (grade) { grade.textContent = gradeText; grade.className = 'grade ' + gradeClass; }
+  if (window.SFX) SFX.result(gradeClass);
   if (streakEl) {
     const s = AppState.streak || 0;
     streakEl.innerHTML = s >= 2 ? `${icon('bolt')} Streak ×${s}. Keep it going!` : '';
@@ -2298,45 +2428,94 @@ function showResults() {
   showScreen('results');
 }
 
+// Logo used on the PDF report
+const reportLogo = new Image();
+reportLogo.src = 'logo.png?v=2';
+
 function downloadReport() {
+  if (!window.jspdf) {
+    alert('The PDF tool did not load. Check your internet connection and refresh the page.');
+    return;
+  }
+
+  const user = AppState.currentUser;
   const prePercent = Math.round((AppState.preAssessmentScore / AssessmentQuestions.length) * 100);
   const postPercent = Math.round((AppState.postAssessmentScore / AssessmentQuestions.length) * 100);
   const improvement = postPercent - prePercent;
-  
-  const report = `
-PHISHQUEST TRAINING REPORT
-==========================
-Generated: ${new Date().toLocaleDateString()}
 
-PARTICIPANT: ${AppState.currentUser.username}
-AGENT NUMBER: #${AppState.currentUser.agentNumber}
-EMAIL: ${AppState.currentUser.email}
+  const doc = new window.jspdf.jsPDF({ unit: 'mm', format: 'a4' });
+  let y = 0;
 
-ASSESSMENT RESULTS
-------------------
-Pre-Assessment Score: ${prePercent}%
-Post-Assessment Score: ${postPercent}%
-Improvement: +${improvement}%
+  // Header band
+  doc.setFillColor(27, 16, 48);
+  doc.rect(0, 0, 210, 38, 'F');
+  doc.setFont('helvetica', 'bold');
+  doc.setTextColor(198, 255, 61);
+  doc.setFontSize(22);
+  let titleX = 18;
+  if (reportLogo.complete && reportLogo.naturalWidth) {
+    try {
+      doc.addImage(reportLogo, 'PNG', 16, 9, 20, 20);
+      titleX = 41;
+    } catch (e) { /* the report still works without the logo */ }
+  }
+  doc.text('PHISHQUEST', titleX, 18);
+  doc.setFont('helvetica', 'normal');
+  doc.setTextColor(255, 255, 255);
+  doc.setFontSize(11);
+  doc.text('Training Report', titleX, 27);
+  doc.text('Generated: ' + new Date().toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' }), 192, 27, { align: 'right' });
+  y = 50;
 
-MISSION PROGRESS
-----------------
-Total Score: ${AppState.score}/${MAX_SCORE}
-Scenarios Completed: ${AppState.scenariosCompleted}/${TOTAL_SCENARIOS}
+  const section = title => {
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(12);
+    doc.setTextColor(91, 47, 224);
+    doc.text(title, 18, y);
+    doc.setDrawColor(124, 77, 255);
+    doc.setLineWidth(0.5);
+    doc.line(18, y + 2.5, 192, y + 2.5);
+    y += 10;
+  };
 
-MISSION DETAILS
----------------
-${Object.keys(Missions).map(id => { const mp = AppState.missionProgress[id]; return Missions[id].name + ': ' + (mp.completed ? 'Completed' : mp.scenarios.length > 0 ? 'In Progress' : 'Not Started') + ' (' + missionScoreSummary(id).points + '/' + (SCENARIOS_PER_MISSION * POINTS_PER_SCENARIO) + ' pts)'; }).join('\n')}
+  const row = (label, value) => {
+    doc.setFontSize(11);
+    doc.setFont('helvetica', 'normal');
+    doc.setTextColor(95, 90, 115);
+    doc.text(label, 18, y);
+    doc.setFont('helvetica', 'bold');
+    doc.setTextColor(27, 16, 48);
+    doc.text(String(value), 192, y, { align: 'right' });
+    y += 7.5;
+  };
 
-CURRENT RANK: ${getRank(AppState.score)}
-  `;
-  
-  const blob = new Blob([report], { type: 'text/plain' });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = `phishquest-report-${AppState.currentUser.username}.txt`;
-  a.click();
-  URL.revokeObjectURL(url);
+  section('PARTICIPANT');
+  row('Name', [user.firstname, user.lastname].filter(Boolean).join(' ') || user.username);
+  row('Student ID', user.username);
+  row('Agent number', '#' + user.agentNumber);
+  row('Email', user.email);
+  y += 5;
+
+  section('ASSESSMENT RESULTS');
+  row('Pre-assessment score', prePercent + '%');
+  row('Post-assessment score', postPercent + '%');
+  row('Improvement', (improvement > 0 ? '+' : '') + improvement + ' points');
+  y += 5;
+
+  section('MISSION PROGRESS');
+  row('Total score', AppState.score + ' / ' + MAX_SCORE);
+  row('Scenarios completed', AppState.scenariosCompleted + ' / ' + TOTAL_SCENARIOS);
+  row('Current rank', getRank(AppState.score));
+  y += 5;
+
+  section('MISSION DETAILS');
+  Object.keys(Missions).forEach(id => {
+    const mp = AppState.missionProgress[id];
+    const status = mp.completed ? 'Completed' : mp.scenarios.length > 0 ? 'In Progress' : 'Not Started';
+    row(Missions[id].name, status + '  |  ' + missionScoreSummary(id).points + ' / ' + (SCENARIOS_PER_MISSION * POINTS_PER_SCENARIO) + ' pts');
+  });
+
+  doc.save('phishquest-report-' + user.username + '.pdf');
 }
 
 // Restore the logged-in user after a refresh
@@ -2355,6 +2534,21 @@ async function restoreSession() {
   }
   showScreen('login');
 }
+
+// Keeps the login alive while the player is busy in a mission (the game only talks to the
+// server when it saves, so a long scenario could otherwise let the session run out)
+async function keepSessionAlive() {
+  if (!USE_SERVER || !AppState.currentUser) return;
+  try {
+    const res = await fetch(API_BASE + 'session.php', { credentials: 'same-origin', cache: 'no-store' });
+    const data = await res.json();
+    if (data && data.success === false) {
+      showSaveWarning('Your session expired. Please log in again so your progress can be saved.');
+    }
+  } catch (e) { /* offline or server busy: try again next time */ }
+}
+setInterval(keepSessionAlive, 4 * 60 * 1000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) keepSessionAlive(); });
 
 // Initialize
 document.addEventListener('DOMContentLoaded', () => {

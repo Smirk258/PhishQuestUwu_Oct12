@@ -1,0 +1,15 @@
+RewriteEngine On
+RewriteRule ^orgbudgethub/(.*)$ /$1 [L]
+
+# Disable directory listing
+Options -Indexes
+
+# Protect sensitive files and backups
+<FilesMatch "(?i)\.(env|ini|log|sql|bak|old|zip)$">
+    Require all denied
+</FilesMatch>
+
+# Protect hidden configuration files
+<FilesMatch "^\.">
+    Require all denied
+</FilesMatch>

@@ -21,10 +21,17 @@ function startSession(user) {
   A.scenariosCompleted = uniqueScenariosCompleted;
 
   if (typeof updateAgentInfo === 'function') updateAgentInfo();
+  if (typeof initRankSeen === 'function') initRankSeen();   // remember the current rank so only new ranks pop up
 
-  // Check if user has already completed pre-assessment
+  // Where to send the player:
+  //   not assessed yet        -> briefing (why the pre-assessment) -> pre-assessment -> tutorial -> hub
+  //   assessed, no tutorial   -> tutorial -> hub
+  //   otherwise               -> hub
   if (user.preAssessmentCompleted) {
-    showScreen('mission-hub');
+    if (window.Tutorial && Tutorial.pending()) Tutorial.open();
+    else showScreen('mission-hub');
+  } else if (window.PreBrief) {
+    PreBrief.show();
   } else {
     showScreen('pre-assessment');
     if (typeof initializePreAssessment === 'function') initializePreAssessment();
@@ -230,7 +237,8 @@ function togglePassword(inputId, btn) {
   input.type = show ? 'text' : 'password';
   btn.setAttribute('aria-label', show ? 'Hide password' : 'Show password');
   const use = btn.querySelector('use');
-  if (use) use.setAttribute('href', show ? '#i-eye-off' : '#i-eye');
+  // eye = password is visible, crossed-out eye = password is hidden
+  if (use) use.setAttribute('href', show ? '#i-eye' : '#i-eye-off');
 }
 
 function resetPasswordToggles() {
@@ -239,7 +247,7 @@ function resetPasswordToggles() {
     if (input) input.type = 'password';
     btn.setAttribute('aria-label', 'Show password');
     const use = btn.querySelector('use');
-    if (use) use.setAttribute('href', '#i-eye');
+    if (use) use.setAttribute('href', '#i-eye-off');
   });
 }
 
@@ -264,10 +272,21 @@ function initRegisterInputRules() {
   filterInput('register-firstname', /[^\p{L}\s'.-]/gu);
   filterInput('register-lastname', /[^\p{L}\s'.-]/gu);
   filterInput('register-username', /\D/g);
+  filterInput('login-username', /\D/g);
   filterInput('forgot-code', /\D/g);
 
   document.addEventListener('keydown', (e) => {
     if (e.key === 'Escape') closeLogoutConfirm();
+  });
+
+  // Enter in any sign-in / register / password-recovery field presses that form's main button
+  document.addEventListener('keydown', (e) => {
+    if (e.key !== 'Enter' || e.isComposing) return;
+    const input = e.target;
+    if (!input.matches || !input.matches('.auth-input-row input')) return;
+    const scope = input.closest('#forgot-step-1, #forgot-step-2') || input.closest('.auth-form');
+    const btn = scope && scope.querySelector('.auth-btn-primary');
+    if (btn && !btn.disabled) { e.preventDefault(); btn.click(); }
   });
   const overlay = document.getElementById('logout-confirm');
   if (overlay) overlay.addEventListener('click', (e) => { if (e.target === overlay) closeLogoutConfirm(); });

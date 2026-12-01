@@ -2,14 +2,14 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2064%2064%22%3E%3Cpath%20d%3D%22M3.08%2026.99A24%2024%200%201%200%2023.22%205.30A17.5%2017.5%200%201%201%203.08%2026.99Z%22%20fill%3D%22%23FFC93C%22/%3E%3Cg%20fill%3D%22%23FFC93C%22%20stroke%3D%22%23FFC93C%22%20stroke-width%3D%220.5%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M45.58%2032.95L61.24%2036.28L54.53%2044.26L43.62%2038.21ZM43.20%2038.93L51.25%2043.86L45.85%2050.31L39.59%2043.23ZM38.96%2043.77L46.81%2053.47L40.11%2061.45L34.12%2046.62Z%22/%3E%3C/g%3E%3Ccircle%20cx%3D%2214.2%22%20cy%3D%2217.2%22%20r%3D%222.9%22%20fill%3D%22%23FFC93C%22/%3E%3C/svg%3E">
+<link rel="icon" type="image/png" href="favicon.png?v=2">
 <title>PhishQuest — Tactical Cybersecurity Training</title>
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Roboto:wght@400;500;700&display=swap" rel="stylesheet">
-<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
 <link rel="stylesheet" href="css/auth.css?v=10">
-<link rel="stylesheet" href="styles.css?v=11">
+<link rel="stylesheet" href="styles.css?v=24">
+<link rel="stylesheet" href="css/onboarding.css?v=3">
 <style>
 /* ---------- Forgot password ---------- */
 .auth-forgot-row {
@@ -78,7 +78,7 @@
 
 </head>
 <body>
-<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><symbol id="i-logo" viewBox="0 0 64 64"><path d="M3.08 26.99A24 24 0 1 0 23.22 5.30A17.5 17.5 0 1 1 3.08 26.99Z" fill="currentColor"/><g fill="currentColor" stroke="currentColor" stroke-width="0.5" stroke-linejoin="round"><path d="M45.58 32.95L61.24 36.28L54.53 44.26L43.62 38.21ZM43.20 38.93L51.25 43.86L45.85 50.31L39.59 43.23ZM38.96 43.77L46.81 53.47L40.11 61.45L34.12 46.62Z"/></g><circle cx="14.2" cy="17.2" r="2.9" fill="currentColor"/></symbol><symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 2.5 20.5 5.7v5.8c0 5-3.4 8.7-8.5 10-5.1-1.3-8.5-5-8.5-10V5.7Z" fill="currentColor"/><path d="m8.2 12.1 2.7 2.7 5-5.4" fill="none" stroke="var(--ic-cut)" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2"/></symbol><symbol id="i-lock" viewBox="0 0 24 24"><path d="M7.6 10.5V8a4.4 4.4 0 0 1 8.8 0v2.5" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/><rect x="4" y="10" width="16" height="11" rx="3" fill="currentColor"/><circle cx="12" cy="14.6" r="1.7" fill="var(--ic-cut)"/><path d="M12 15.5v2.3" fill="none" stroke="var(--ic-cut)" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></symbol><symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="7.8" r="4.3" fill="currentColor"/><path d="M3.8 21c0-4.2 3.6-6.9 8.2-6.9s8.2 2.7 8.2 6.9Z" fill="currentColor"/></symbol><symbol id="i-mail" viewBox="0 0 24 24"><rect x="2.8" y="5" width="18.4" height="14" rx="3" fill="currentColor"/><path d="m4.5 8 7.5 5.6L19.5 8" fill="none" stroke="var(--ic-cut)" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></symbol><symbol id="i-id" viewBox="0 0 24 24"><rect x="2.8" y="4.8" width="18.4" height="14.4" rx="3" fill="currentColor"/><circle cx="8.4" cy="10.4" r="2" fill="var(--ic-cut)"/><path d="M5.3 16.2c.5-1.7 1.6-2.5 3.1-2.5s2.6.8 3.1 2.5Z" fill="var(--ic-cut)"/><path d="M14.2 10h4M14.2 13.6h3" fill="none" stroke="var(--ic-cut)" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></symbol><symbol id="i-compass" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5" fill="currentColor"/><path d="m16.2 7.8-2.2 6.2-6.2 2.2L10 10Z" fill="var(--ic-cut)"/></symbol><symbol id="i-chart" viewBox="0 0 24 24"><rect x="3.5" y="11" width="4.6" height="9.5" rx="1.4" fill="currentColor"/><rect x="9.7" y="3.5" width="4.6" height="17" rx="1.4" fill="currentColor"/><rect x="15.9" y="8" width="4.6" height="12.5" rx="1.4" fill="currentColor"/></symbol><symbol id="i-logout" viewBox="0 0 24 24"><path d="M9.5 4H7a3 3 0 0 0-3 3v10a3 3 0 0 0 3 3h2.5" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/><path d="m15 7.5 4.5 4.5-4.5 4.5M19.5 12H9.5" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></symbol><symbol id="i-bolt" viewBox="0 0 24 24"><path d="M13.6 2.2 4.8 13.4h6.1l-1.5 8.4 9.8-12h-6.4Z" fill="currentColor" stroke="currentColor" stroke-width="1" stroke-linejoin="round"/></symbol><symbol id="i-eye" viewBox="0 0 24 24"><path d="M1.8 12S5.6 5 12 5s10.2 7 10.2 7-3.8 7-10.2 7S1.8 12 1.8 12Z" fill="currentColor"/><circle cx="12" cy="12" r="3.6" fill="var(--ic-cut)"/><circle cx="12" cy="12" r="1.5" fill="currentColor"/></symbol><symbol id="i-trophy" viewBox="0 0 24 24"><path d="M7.2 5.6H4.3c0 3.6 1.4 5.4 3.9 6M16.8 5.6h2.9c0 3.6-1.4 5.4-3.9 6" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"/><path d="M6.6 3.5h10.8v6.2a5.4 5.4 0 0 1-10.8 0Z" fill="currentColor"/><path d="M12 15.2V18" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/><rect x="7.5" y="18" width="9" height="3" rx="1.2" fill="currentColor"/></symbol><symbol id="i-target" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5" fill="currentColor"/><circle cx="12" cy="12" r="5.6" fill="none" stroke="var(--ic-cut)" stroke-width="1.9"/><circle cx="12" cy="12" r="2" fill="var(--ic-cut)"/></symbol><symbol id="i-search" viewBox="0 0 24 24"><path d="m15.8 15.8 5 5" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" stroke-width="3"/><circle cx="10.4" cy="10.4" r="7" fill="currentColor"/><path d="M7 9.2a4 4 0 0 1 3.2-2.5" fill="none" stroke="var(--ic-cut)" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></symbol><symbol id="i-medal" viewBox="0 0 24 24"><path d="m8 2.8 3.9 6.2-2.6 1.6L5.3 4.4ZM16 2.8 12.1 9l2.6 1.6 4-6.2Z" fill="currentColor"/><circle cx="12" cy="15" r="6.2" fill="currentColor"/><path d="m12 11.5 1 2.1 2.3.3-1.7 1.6.4 2.3-2-1.1-2 1.1.4-2.3-1.7-1.6 2.3-.3Z" fill="var(--ic-cut)"/></symbol><symbol id="i-star" viewBox="0 0 24 24"><path d="m12 2.6 2.9 6 6.6.9-4.8 4.6 1.2 6.5-5.9-3.1-5.9 3.1 1.2-6.5-4.8-4.6 6.6-.9Z" fill="currentColor" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round"/></symbol><symbol id="i-crown" viewBox="0 0 24 24"><path d="M3 7.5 8 12l4-7.5 4 7.5 5-4.5-1.9 10H4.9Z" fill="currentColor" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round"/><rect x="4.6" y="19.2" width="14.8" height="2.4" rx="1.2" fill="currentColor"/><circle cx="12" cy="14.6" r="1.4" fill="var(--ic-cut)"/></symbol><symbol id="i-link" viewBox="0 0 24 24"><path d="M9.8 14.2a4.2 4.2 0 0 0 5.9 0l3-3a4.2 4.2 0 0 0-5.9-5.9l-1.1 1.1" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/><path d="M14.2 9.8a4.2 4.2 0 0 0-5.9 0l-3 3a4.2 4.2 0 0 0 5.9 5.9l1.1-1.1" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></symbol><symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5" fill="currentColor"/><path d="M2.8 12h18.4M12 2.8c2.4 2.5 3.6 5.6 3.6 9.2s-1.2 6.7-3.6 9.2c-2.4-2.5-3.6-5.6-3.6-9.2s1.2-6.7 3.6-9.2Z" fill="none" stroke="var(--ic-cut)" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></symbol><symbol id="i-chat" viewBox="0 0 24 24"><path d="M6.5 3.5h11A3.5 3.5 0 0 1 21 7v7a3.5 3.5 0 0 1-3.5 3.5H12L7 21.5v-4A3.5 3.5 0 0 1 3 14V7a3.5 3.5 0 0 1 3.5-3.5Z" fill="currentColor"/><path d="M7.8 9h8.4M7.8 12.3h5" fill="none" stroke="var(--ic-cut)" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></symbol><symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12.8 4.4 4.4L19 7.4" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></symbol><symbol id="i-x" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></symbol><symbol id="i-bulb" viewBox="0 0 24 24"><path d="M12 2.8a6.4 6.4 0 0 0-3.8 11.6c.7.6 1.1 1.3 1.1 2.1h5.4c0-.8.4-1.5 1.1-2.1A6.4 6.4 0 0 0 12 2.8Z" fill="currentColor"/><rect x="8.9" y="18" width="6.2" height="2.2" rx="1.1" fill="currentColor"/><path d="M10.8 21.6h2.4" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"/><path d="M9.2 8.6a3 3 0 0 1 2-1.7" fill="none" stroke="var(--ic-cut)" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></symbol><symbol id="i-arrow" viewBox="0 0 24 24"><path d="M4.5 12h15M13.5 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></symbol><symbol id="i-check-square" viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="17" height="17" rx="4.5" fill="currentColor"/><path d="m8 12.2 2.9 2.9 5.2-5.6" fill="none" stroke="var(--ic-cut)" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2"/></symbol><symbol id="i-circle" viewBox="0 0 24 24"><circle cx="12" cy="12" r="7.6" stroke="currentColor" stroke-width="2.4" fill="var(--ic-circle-fill,none)"/></symbol><symbol id="i-sparkles" viewBox="0 0 24 24"><path d="M10 3.5c.6 3.6 2.3 5.3 5.9 5.9-3.6.6-5.3 2.3-5.9 5.9-.6-3.6-2.3-5.3-5.9-5.9 3.6-.6 5.3-2.3 5.9-5.9Z" fill="currentColor"/><path d="M18 14c.3 2 1.2 2.9 3.1 3.2-1.9.3-2.8 1.2-3.1 3.1-.3-1.9-1.2-2.8-3.1-3.1 1.9-.3 2.8-1.2 3.1-3.2Z" fill="currentColor"/></symbol><symbol id="i-trend" viewBox="0 0 24 24"><path d="m3.5 17 6-6 4 4 7-7.5" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/><path d="M15.2 7.5h5.3V13" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></symbol><symbol id="i-flag" viewBox="0 0 24 24"><path d="M5.5 21.5V3.8" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/><path d="M5.5 4.5h12.8l-2.6 4.1 2.6 4.1H5.5Z" fill="currentColor" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round"/></symbol><symbol id="i-rank-1" viewBox="0 0 32 32"><path d="M16 3 25 6.2v9.2c0 6.6-3.7 11.4-9 13.6-5.3-2.2-9-7-9-13.6V6.2Z" fill="currentColor"/><path d="M11.3 19.3 16 14.6l4.7 4.7" fill="none" stroke="var(--ic-cut)" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/></symbol><symbol id="i-rank-2" viewBox="0 0 32 32"><path d="M16 3 25 6.2v9.2c0 6.6-3.7 11.4-9 13.6-5.3-2.2-9-7-9-13.6V6.2Z" fill="currentColor"/><path d="M11.5 16.2 16 11.7l4.5 4.5M11.5 22 16 17.5l4.5 4.5" fill="none" stroke="var(--ic-cut)" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/></symbol><symbol id="i-rank-3" viewBox="0 0 32 32"><path d="M16 3 25 6.2v9.2c0 6.6-3.7 11.4-9 13.6-5.3-2.2-9-7-9-13.6V6.2Z" fill="currentColor"/><path d="M11.5 14.6 16 10.1l4.5 4.5M11.5 19.6 16 15.1l4.5 4.5M11.5 24.4 16 19.9l4.5 4.5" fill="none" stroke="var(--ic-cut)" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.1"/></symbol><symbol id="i-rank-4" viewBox="0 0 32 32"><path d="M7.2 10.5C5.2 9.6 3.2 10 2 11.4c1.4.1 2.4.6 3 1.5-1.2.1-2.2.6-2.8 1.5 1.3.1 2.3.5 3 1.3-.9.4-1.6 1.1-2 2 2 .3 3.7-.1 4.9-1.1Z" fill="currentColor"/><path d="M7.2 10.5C5.2 9.6 3.2 10 2 11.4c1.4.1 2.4.6 3 1.5-1.2.1-2.2.6-2.8 1.5 1.3.1 2.3.5 3 1.3-.9.4-1.6 1.1-2 2 2 .3 3.7-.1 4.9-1.1Z" fill="currentColor" transform="translate(32 0) scale(-1 1)"/><path d="M16 3 25 6.2v9.2c0 6.6-3.7 11.4-9 13.6-5.3-2.2-9-7-9-13.6V6.2Z" fill="currentColor"/><path d="m16 6.8 1.5 3.1 3.4.5-2.5 2.4.6 3.4-3-1.6-3 1.6.6-3.4-2.5-2.4 3.4-.5Z" fill="var(--ic-cut)"/><path d="M11.8 23.2 16 19l4.2 4.2" fill="none" stroke="var(--ic-cut)" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/></symbol><symbol id="i-rank-5" viewBox="0 0 32 32"><path d="M7.2 7.5C4.6 5.8 1.8 6 .4 7.8c1.9.1 3.1.8 3.8 2-1.6 0-2.9.6-3.6 1.7 1.8.2 3.1.9 3.9 2-1.3.1-2.4.8-3 1.8 1.9.5 3.7.3 5.3-.7Z" fill="currentColor"/><path d="M7.2 7.5C4.6 5.8 1.8 6 .4 7.8c1.9.1 3.1.8 3.8 2-1.6 0-2.9.6-3.6 1.7 1.8.2 3.1.9 3.9 2-1.3.1-2.4.8-3 1.8 1.9.5 3.7.3 5.3-.7Z" fill="currentColor" transform="translate(32 0) scale(-1 1)"/><path d="M16 3 25 6.2v9.2c0 6.6-3.7 11.4-9 13.6-5.3-2.2-9-7-9-13.6V6.2Z" fill="currentColor"/><path d="M10.6 19.6 9.8 11.4l3.8 3.2L16 9.6l2.4 5 3.8-3.2-.8 8.2Z" fill="var(--ic-cut)" stroke="var(--ic-cut)" stroke-width="1.2" stroke-linejoin="round"/><rect x="10.6" y="21.2" width="10.8" height="2.2" rx="1.1" fill="var(--ic-cut)"/></symbol><symbol id="i-alert" viewBox="0 0 24 24"><path d="M12 2.6 22.3 20.4H1.7Z" fill="currentColor" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M12 9.4v4.8" fill="none" stroke="var(--ic-cut)" stroke-width="2.2" stroke-linecap="round"/><circle cx="12" cy="17.2" r="1.25" fill="var(--ic-cut)"/></symbol><symbol id="i-file" viewBox="0 0 24 24"><path d="M6.5 2.5h7.600L19 7.400V20a1.500 1.500 0 0 1-1.500 1.500h-11A1.500 1.500 0 0 1 5 20V4a1.500 1.500 0 0 1 1.500-1.500Z" fill="currentColor"/><path d="M14 2.800V7.500h4.700" fill="none" stroke="var(--ic-cut)" stroke-width="1.700" stroke-linejoin="round"/><path d="M8.500 12.500h7M8.500 16h5" fill="none" stroke="var(--ic-cut)" stroke-width="1.700" stroke-linecap="round"/></symbol><symbol id="i-wifi" viewBox="0 0 24 24"><path d="M2.5 9.2a14 14 0 0 1 19 0M5.6 12.7a9.6 9.6 0 0 1 12.8 0M8.7 16.1a5.2 5.2 0 0 1 6.6 0" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/><circle cx="12" cy="19.3" r="1.9" fill="currentColor"/></symbol><symbol id="i-eye-off" viewBox="0 0 24 24"><path d="M1.8 12S5.6 5 12 5s10.2 7 10.2 7-3.8 7-10.2 7S1.8 12 1.8 12Z" fill="currentColor"/><circle cx="12" cy="12" r="3.6" fill="var(--ic-cut)"/><path d="M4 20 20 4" fill="none" stroke="var(--ic-cut)" stroke-width="5" stroke-linecap="round"/><path d="M4 20 20 4" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></symbol></defs></svg><div class="app">
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><symbol id="i-logo" viewBox="0 0 64 64"><path d="M3.08 26.99A24 24 0 1 0 23.22 5.30A17.5 17.5 0 1 1 3.08 26.99Z" fill="currentColor"/><g fill="currentColor" stroke="currentColor" stroke-width="0.5" stroke-linejoin="round"><path d="M45.58 32.95L61.24 36.28L54.53 44.26L43.62 38.21ZM43.20 38.93L51.25 43.86L45.85 50.31L39.59 43.23ZM38.96 43.77L46.81 53.47L40.11 61.45L34.12 46.62Z"/></g><circle cx="14.2" cy="17.2" r="2.9" fill="currentColor"/></symbol><symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 2.5 20.5 5.7v5.8c0 5-3.4 8.7-8.5 10-5.1-1.3-8.5-5-8.5-10V5.7Z" fill="currentColor"/><path d="m8.2 12.1 2.7 2.7 5-5.4" fill="none" stroke="var(--ic-cut)" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2"/></symbol><symbol id="i-lock" viewBox="0 0 24 24"><path d="M7.6 10.5V8a4.4 4.4 0 0 1 8.8 0v2.5" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/><rect x="4" y="10" width="16" height="11" rx="3" fill="currentColor"/><circle cx="12" cy="14.6" r="1.7" fill="var(--ic-cut)"/><path d="M12 15.5v2.3" fill="none" stroke="var(--ic-cut)" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></symbol><symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="7.8" r="4.3" fill="currentColor"/><path d="M3.8 21c0-4.2 3.6-6.9 8.2-6.9s8.2 2.7 8.2 6.9Z" fill="currentColor"/></symbol><symbol id="i-mail" viewBox="0 0 24 24"><rect x="2.8" y="5" width="18.4" height="14" rx="3" fill="currentColor"/><path d="m4.5 8 7.5 5.6L19.5 8" fill="none" stroke="var(--ic-cut)" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></symbol><symbol id="i-id" viewBox="0 0 24 24"><rect x="2.8" y="4.8" width="18.4" height="14.4" rx="3" fill="currentColor"/><circle cx="8.4" cy="10.4" r="2" fill="var(--ic-cut)"/><path d="M5.3 16.2c.5-1.7 1.6-2.5 3.1-2.5s2.6.8 3.1 2.5Z" fill="var(--ic-cut)"/><path d="M14.2 10h4M14.2 13.6h3" fill="none" stroke="var(--ic-cut)" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></symbol><symbol id="i-compass" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5" fill="currentColor"/><path d="m16.2 7.8-2.2 6.2-6.2 2.2L10 10Z" fill="var(--ic-cut)"/></symbol><symbol id="i-chart" viewBox="0 0 24 24"><rect x="3.5" y="11" width="4.6" height="9.5" rx="1.4" fill="currentColor"/><rect x="9.7" y="3.5" width="4.6" height="17" rx="1.4" fill="currentColor"/><rect x="15.9" y="8" width="4.6" height="12.5" rx="1.4" fill="currentColor"/></symbol><symbol id="i-logout" viewBox="0 0 24 24"><path d="M9.5 4H7a3 3 0 0 0-3 3v10a3 3 0 0 0 3 3h2.5" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/><path d="m15 7.5 4.5 4.5-4.5 4.5M19.5 12H9.5" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></symbol><symbol id="i-bolt" viewBox="0 0 24 24"><path d="M13.6 2.2 4.8 13.4h6.1l-1.5 8.4 9.8-12h-6.4Z" fill="currentColor" stroke="currentColor" stroke-width="1" stroke-linejoin="round"/></symbol><symbol id="i-eye" viewBox="0 0 24 24"><path d="M1.8 12S5.6 5 12 5s10.2 7 10.2 7-3.8 7-10.2 7S1.8 12 1.8 12Z" fill="currentColor"/><circle cx="12" cy="12" r="3.6" fill="var(--ic-cut)"/><circle cx="12" cy="12" r="1.5" fill="currentColor"/></symbol><symbol id="i-trophy" viewBox="0 0 24 24"><path d="M7.2 5.6H4.3c0 3.6 1.4 5.4 3.9 6M16.8 5.6h2.9c0 3.6-1.4 5.4-3.9 6" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"/><path d="M6.6 3.5h10.8v6.2a5.4 5.4 0 0 1-10.8 0Z" fill="currentColor"/><path d="M12 15.2V18" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/><rect x="7.5" y="18" width="9" height="3" rx="1.2" fill="currentColor"/></symbol><symbol id="i-target" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5" fill="currentColor"/><circle cx="12" cy="12" r="5.6" fill="none" stroke="var(--ic-cut)" stroke-width="1.9"/><circle cx="12" cy="12" r="2" fill="var(--ic-cut)"/></symbol><symbol id="i-search" viewBox="0 0 24 24"><path d="m15.8 15.8 5 5" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" stroke-width="3"/><circle cx="10.4" cy="10.4" r="7" fill="currentColor"/><path d="M7 9.2a4 4 0 0 1 3.2-2.5" fill="none" stroke="var(--ic-cut)" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></symbol><symbol id="i-medal" viewBox="0 0 24 24"><path d="m8 2.8 3.9 6.2-2.6 1.6L5.3 4.4ZM16 2.8 12.1 9l2.6 1.6 4-6.2Z" fill="currentColor"/><circle cx="12" cy="15" r="6.2" fill="currentColor"/><path d="m12 11.5 1 2.1 2.3.3-1.7 1.6.4 2.3-2-1.1-2 1.1.4-2.3-1.7-1.6 2.3-.3Z" fill="var(--ic-cut)"/></symbol><symbol id="i-star" viewBox="0 0 24 24"><path d="m12 2.6 2.9 6 6.6.9-4.8 4.6 1.2 6.5-5.9-3.1-5.9 3.1 1.2-6.5-4.8-4.6 6.6-.9Z" fill="currentColor" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round"/></symbol><symbol id="i-crown" viewBox="0 0 24 24"><path d="M3 7.5 8 12l4-7.5 4 7.5 5-4.5-1.9 10H4.9Z" fill="currentColor" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round"/><rect x="4.6" y="19.2" width="14.8" height="2.4" rx="1.2" fill="currentColor"/><circle cx="12" cy="14.6" r="1.4" fill="var(--ic-cut)"/></symbol><symbol id="i-link" viewBox="0 0 24 24"><path d="M9.8 14.2a4.2 4.2 0 0 0 5.9 0l3-3a4.2 4.2 0 0 0-5.9-5.9l-1.1 1.1" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/><path d="M14.2 9.8a4.2 4.2 0 0 0-5.9 0l-3 3a4.2 4.2 0 0 0 5.9 5.9l1.1-1.1" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></symbol><symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5" fill="currentColor"/><path d="M2.8 12h18.4M12 2.8c2.4 2.5 3.6 5.6 3.6 9.2s-1.2 6.7-3.6 9.2c-2.4-2.5-3.6-5.6-3.6-9.2s1.2-6.7 3.6-9.2Z" fill="none" stroke="var(--ic-cut)" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></symbol><symbol id="i-chat" viewBox="0 0 24 24"><path d="M6.5 3.5h11A3.5 3.5 0 0 1 21 7v7a3.5 3.5 0 0 1-3.5 3.5H12L7 21.5v-4A3.5 3.5 0 0 1 3 14V7a3.5 3.5 0 0 1 3.5-3.5Z" fill="currentColor"/><path d="M7.8 9h8.4M7.8 12.3h5" fill="none" stroke="var(--ic-cut)" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></symbol><symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12.8 4.4 4.4L19 7.4" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></symbol><symbol id="i-x" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></symbol><symbol id="i-bulb" viewBox="0 0 24 24"><path d="M12 2.8a6.4 6.4 0 0 0-3.8 11.6c.7.6 1.1 1.3 1.1 2.1h5.4c0-.8.4-1.5 1.1-2.1A6.4 6.4 0 0 0 12 2.8Z" fill="currentColor"/><rect x="8.9" y="18" width="6.2" height="2.2" rx="1.1" fill="currentColor"/><path d="M10.8 21.6h2.4" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"/><path d="M9.2 8.6a3 3 0 0 1 2-1.7" fill="none" stroke="var(--ic-cut)" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></symbol><symbol id="i-arrow" viewBox="0 0 24 24"><path d="M4.5 12h15M13.5 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></symbol><symbol id="i-check-square" viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="17" height="17" rx="4.5" fill="currentColor"/><path d="m8 12.2 2.9 2.9 5.2-5.6" fill="none" stroke="var(--ic-cut)" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2"/></symbol><symbol id="i-circle" viewBox="0 0 24 24"><circle cx="12" cy="12" r="7.6" stroke="currentColor" stroke-width="2.4" fill="var(--ic-circle-fill,none)"/></symbol><symbol id="i-sparkles" viewBox="0 0 24 24"><path d="M10 3.5c.6 3.6 2.3 5.3 5.9 5.9-3.6.6-5.3 2.3-5.9 5.9-.6-3.6-2.3-5.3-5.9-5.9 3.6-.6 5.3-2.3 5.9-5.9Z" fill="currentColor"/><path d="M18 14c.3 2 1.2 2.9 3.1 3.2-1.9.3-2.8 1.2-3.1 3.1-.3-1.9-1.2-2.8-3.1-3.1 1.9-.3 2.8-1.2 3.1-3.2Z" fill="currentColor"/></symbol><symbol id="i-trend" viewBox="0 0 24 24"><path d="m3.5 17 6-6 4 4 7-7.5" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/><path d="M15.2 7.5h5.3V13" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></symbol><symbol id="i-flag" viewBox="0 0 24 24"><path d="M5.5 21.5V3.8" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/><path d="M5.5 4.5h12.8l-2.6 4.1 2.6 4.1H5.5Z" fill="currentColor" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round"/></symbol><symbol id="i-rank-1" viewBox="0 0 32 32"><path d="M16 3 25 6.2v9.2c0 6.6-3.7 11.4-9 13.6-5.3-2.2-9-7-9-13.6V6.2Z" fill="currentColor"/><path d="M11.3 19.3 16 14.6l4.7 4.7" fill="none" stroke="var(--ic-cut)" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/></symbol><symbol id="i-rank-2" viewBox="0 0 32 32"><path d="M16 3 25 6.2v9.2c0 6.6-3.7 11.4-9 13.6-5.3-2.2-9-7-9-13.6V6.2Z" fill="currentColor"/><path d="M11.5 16.2 16 11.7l4.5 4.5M11.5 22 16 17.5l4.5 4.5" fill="none" stroke="var(--ic-cut)" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/></symbol><symbol id="i-rank-3" viewBox="0 0 32 32"><path d="M16 3 25 6.2v9.2c0 6.6-3.7 11.4-9 13.6-5.3-2.2-9-7-9-13.6V6.2Z" fill="currentColor"/><path d="M11.5 14.6 16 10.1l4.5 4.5M11.5 19.6 16 15.1l4.5 4.5M11.5 24.4 16 19.9l4.5 4.5" fill="none" stroke="var(--ic-cut)" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.1"/></symbol><symbol id="i-rank-4" viewBox="0 0 32 32"><path d="M7.2 10.5C5.2 9.6 3.2 10 2 11.4c1.4.1 2.4.6 3 1.5-1.2.1-2.2.6-2.8 1.5 1.3.1 2.3.5 3 1.3-.9.4-1.6 1.1-2 2 2 .3 3.7-.1 4.9-1.1Z" fill="currentColor"/><path d="M7.2 10.5C5.2 9.6 3.2 10 2 11.4c1.4.1 2.4.6 3 1.5-1.2.1-2.2.6-2.8 1.5 1.3.1 2.3.5 3 1.3-.9.4-1.6 1.1-2 2 2 .3 3.7-.1 4.9-1.1Z" fill="currentColor" transform="translate(32 0) scale(-1 1)"/><path d="M16 3 25 6.2v9.2c0 6.6-3.7 11.4-9 13.6-5.3-2.2-9-7-9-13.6V6.2Z" fill="currentColor"/><path d="m16 6.8 1.5 3.1 3.4.5-2.5 2.4.6 3.4-3-1.6-3 1.6.6-3.4-2.5-2.4 3.4-.5Z" fill="var(--ic-cut)"/><path d="M11.8 23.2 16 19l4.2 4.2" fill="none" stroke="var(--ic-cut)" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/></symbol><symbol id="i-rank-5" viewBox="0 0 32 32"><path d="M7.2 7.5C4.6 5.8 1.8 6 .4 7.8c1.9.1 3.1.8 3.8 2-1.6 0-2.9.6-3.6 1.7 1.8.2 3.1.9 3.9 2-1.3.1-2.4.8-3 1.8 1.9.5 3.7.3 5.3-.7Z" fill="currentColor"/><path d="M7.2 7.5C4.6 5.8 1.8 6 .4 7.8c1.9.1 3.1.8 3.8 2-1.6 0-2.9.6-3.6 1.7 1.8.2 3.1.9 3.9 2-1.3.1-2.4.8-3 1.8 1.9.5 3.7.3 5.3-.7Z" fill="currentColor" transform="translate(32 0) scale(-1 1)"/><path d="M16 3 25 6.2v9.2c0 6.6-3.7 11.4-9 13.6-5.3-2.2-9-7-9-13.6V6.2Z" fill="currentColor"/><path d="M10.6 19.6 9.8 11.4l3.8 3.2L16 9.6l2.4 5 3.8-3.2-.8 8.2Z" fill="var(--ic-cut)" stroke="var(--ic-cut)" stroke-width="1.2" stroke-linejoin="round"/><rect x="10.6" y="21.2" width="10.8" height="2.2" rx="1.1" fill="var(--ic-cut)"/></symbol><symbol id="i-alert" viewBox="0 0 24 24"><path d="M12 2.6 22.3 20.4H1.7Z" fill="currentColor" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M12 9.4v4.8" fill="none" stroke="var(--ic-cut)" stroke-width="2.2" stroke-linecap="round"/><circle cx="12" cy="17.2" r="1.25" fill="var(--ic-cut)"/></symbol><symbol id="i-file" viewBox="0 0 24 24"><path d="M6.5 2.5h7.600L19 7.400V20a1.500 1.500 0 0 1-1.500 1.500h-11A1.500 1.500 0 0 1 5 20V4a1.500 1.500 0 0 1 1.500-1.500Z" fill="currentColor"/><path d="M14 2.800V7.500h4.700" fill="none" stroke="var(--ic-cut)" stroke-width="1.700" stroke-linejoin="round"/><path d="M8.500 12.500h7M8.500 16h5" fill="none" stroke="var(--ic-cut)" stroke-width="1.700" stroke-linecap="round"/></symbol><symbol id="i-wifi" viewBox="0 0 24 24"><path d="M2.5 9.2a14 14 0 0 1 19 0M5.6 12.7a9.6 9.6 0 0 1 12.8 0M8.7 16.1a5.2 5.2 0 0 1 6.6 0" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/><circle cx="12" cy="19.3" r="1.9" fill="currentColor"/></symbol><symbol id="i-eye-off" viewBox="0 0 24 24"><path d="M1.8 12S5.6 5 12 5s10.2 7 10.2 7-3.8 7-10.2 7S1.8 12 1.8 12Z" fill="currentColor"/><circle cx="12" cy="12" r="3.6" fill="var(--ic-cut)"/><path d="M4 20 20 4" fill="none" stroke="var(--ic-cut)" stroke-width="5" stroke-linecap="round"/><path d="M4 20 20 4" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></symbol><symbol id="i-book" viewBox="0 0 24 24"><path d="M2.8 5.4c3.1-1.3 6.4-1.2 8.5.7v13.9c-2.2-1.6-5.4-1.8-8.5-.6Z" fill="currentColor"/><path d="M21.2 5.4c-3.1-1.3-6.4-1.2-8.5.7v13.9c2.2-1.6 5.4-1.8 8.5-.6Z" fill="currentColor"/></symbol></defs></svg><div class="app">
 
   <!-- LOGIN SCREEN -->
   <div class="screen auth-screen" id="login-screen">
@@ -116,7 +116,7 @@
       <div class="auth-form-section">
         <div class="auth-form-container">
           <div class="auth-brand-row">
-            <div class="auth-shield"><svg class="ic" aria-hidden="true"><use href="#i-logo"/></svg></div>
+            <div class="auth-shield"><img class="logo-img" src="logo.png?v=2" alt="PhishQuest logo"></div>
             <div class="auth-brand-title">PHISHQUEST</div>
           </div>
           <p class="auth-tagline">Field training for spotting phishing before it spots you.</p>
@@ -132,14 +132,15 @@
             <div class="auth-field-label">Student ID</div>
             <div class="auth-input-row">
               <span class="icon"><svg class="ic" aria-hidden="true"><use href="#i-id"/></svg></span>
-              <input type="text" id="login-username" placeholder="e.g. 02000123456">
+              <input type="text" id="login-username" placeholder="e.g. 02000123456" inputmode="numeric" maxlength="11">
             </div>
-            <p class="auth-helper-text">Use the ID on your school portal — no personal email needed.</p>
+            <p class="auth-helper-text field-hint" id="login-username-hint" hidden>Type numbers only.</p>
+            <p class="auth-helper-text">Use the ID on your school portal.</p>
             <div class="auth-field-label">Password</div>
             <div class="auth-input-row">
               <span class="icon"><svg class="ic" aria-hidden="true"><use href="#i-lock"/></svg></span>
               <input type="password" id="login-password" placeholder="Enter your password">
-              <button type="button" class="pw-toggle" aria-label="Show password" onclick="togglePassword('login-password', this)"><svg class="ic" aria-hidden="true"><use href="#i-eye"/></svg></button>
+              <button type="button" class="pw-toggle" aria-label="Show password" onclick="togglePassword('login-password', this)"><svg class="ic" aria-hidden="true"><use href="#i-eye-off"/></svg></button>
             </div>
             <div class="auth-forgot-row"><button type="button" class="auth-link" onclick="showForgot()">Forgot password?</button></div>
             <button class="auth-btn auth-btn-primary" onclick="handleLogin()">Begin training <svg class="ic" aria-hidden="true"><use href="#i-arrow"/></svg></button>
@@ -166,7 +167,7 @@
             <div class="auth-field-label">Student ID</div>
             <div class="auth-input-row">
               <span class="icon"><svg class="ic" aria-hidden="true"><use href="#i-id"/></svg></span>
-              <input type="text" id="register-username" placeholder="e.g. 02000123456" inputmode="numeric" maxlength="20" autocomplete="off">
+              <input type="text" id="register-username" placeholder="e.g. 02000123456" inputmode="numeric" maxlength="11" autocomplete="off">
             </div>
             <p class="auth-helper-text field-hint" id="register-username-hint" hidden>Type numbers only.</p>
             <div class="auth-field-label">Email</div>
@@ -178,13 +179,13 @@
             <div class="auth-input-row">
               <span class="icon"><svg class="ic" aria-hidden="true"><use href="#i-lock"/></svg></span>
               <input type="password" id="register-password" placeholder="Create a password">
-              <button type="button" class="pw-toggle" aria-label="Show password" onclick="togglePassword('register-password', this)"><svg class="ic" aria-hidden="true"><use href="#i-eye"/></svg></button>
+              <button type="button" class="pw-toggle" aria-label="Show password" onclick="togglePassword('register-password', this)"><svg class="ic" aria-hidden="true"><use href="#i-eye-off"/></svg></button>
             </div>
             <div class="auth-field-label">Confirm password</div>
             <div class="auth-input-row">
               <span class="icon"><svg class="ic" aria-hidden="true"><use href="#i-lock"/></svg></span>
               <input type="password" id="register-confirm" placeholder="Confirm your password">
-              <button type="button" class="pw-toggle" aria-label="Show password" onclick="togglePassword('register-confirm', this)"><svg class="ic" aria-hidden="true"><use href="#i-eye"/></svg></button>
+              <button type="button" class="pw-toggle" aria-label="Show password" onclick="togglePassword('register-confirm', this)"><svg class="ic" aria-hidden="true"><use href="#i-eye-off"/></svg></button>
             </div>
             <button class="auth-btn auth-btn-primary" onclick="handleRegister()">Create account <svg class="ic" aria-hidden="true"><use href="#i-arrow"/></svg></button>
             <p class="auth-error-message" id="register-error"></p>
@@ -218,13 +219,13 @@
               <div class="auth-input-row">
                 <span class="icon"><svg class="ic" aria-hidden="true"><use href="#i-lock"/></svg></span>
                 <input type="password" id="forgot-password" placeholder="At least 8 characters" autocomplete="new-password">
-                <button type="button" class="pw-toggle" aria-label="Show password" onclick="togglePassword('forgot-password', this)"><svg class="ic" aria-hidden="true"><use href="#i-eye"/></svg></button>
+                <button type="button" class="pw-toggle" aria-label="Show password" onclick="togglePassword('forgot-password', this)"><svg class="ic" aria-hidden="true"><use href="#i-eye-off"/></svg></button>
               </div>
               <div class="auth-field-label">Confirm new password</div>
               <div class="auth-input-row">
                 <span class="icon"><svg class="ic" aria-hidden="true"><use href="#i-lock"/></svg></span>
                 <input type="password" id="forgot-confirm" placeholder="Repeat the new password" autocomplete="new-password">
-                <button type="button" class="pw-toggle" aria-label="Show password" onclick="togglePassword('forgot-confirm', this)"><svg class="ic" aria-hidden="true"><use href="#i-eye"/></svg></button>
+                <button type="button" class="pw-toggle" aria-label="Show password" onclick="togglePassword('forgot-confirm', this)"><svg class="ic" aria-hidden="true"><use href="#i-eye-off"/></svg></button>
               </div>
               <p class="auth-notice" id="forgot-notice"></p>
               <button class="auth-btn auth-btn-primary" id="forgot-reset-btn" onclick="handleResetPassword()">Save new password</button>
@@ -260,7 +261,7 @@
           <div class="intel-hint">Read carefully - every detail counts.</div>
           <div class="intel-footer">
             <span class="checkbox-icon"><svg class="ic" aria-hidden="true"><use href="#i-check-square"/></svg></span>
-            <span>Correct answers yield access to senior missions.</span>
+            <span>Your answers set your starting baseline. They do not affect your score.</span>
           </div>
         </div>
         <div class="assessment-right">
@@ -272,14 +273,92 @@
     </div>
   </div>
 
+  <!-- PRE-ASSESSMENT BRIEFING (shown before the first question) -->
+  <div class="screen" id="pre-brief-screen">
+    <div class="ob-shell">
+      <div class="ob-head">
+        <div class="ob-brand"><img class="logo-img" src="logo.png?v=2" alt=""><span>PHISHQUEST</span></div>
+      </div>
+      <div class="ob-meta">
+        <div class="ob-step-label">BEFORE YOU START</div>
+      </div>
+      <div class="ob-card">
+        <div class="ob-copy">
+          <div class="ob-eyebrow">PRE-ASSESSMENT</div>
+          <h2 class="ob-title">Start with a quick baseline</h2>
+          <p class="ob-sub">Before any training, you answer five short questions. They show where your phishing awareness stands today, so your progress can be measured.</p>
+          <div class="ob-list-label">WHY WE ASK</div>
+          <ul class="ob-list">
+            <li><span class="ob-bullet">1</span><span><b>It sets your starting point.</b> Progress only means something next to a &ldquo;before&rdquo;. Your answers here are that &ldquo;before&rdquo;.</span></li>
+            <li><span class="ob-bullet">2</span><span><b>You answer the same five again at the end.</b> After the missions, the post-assessment repeats these scenarios. The gap between the two is your improvement.</span></li>
+            <li><span class="ob-bullet">3</span><span><b>It is not a test you can fail.</b> It does not change your score, your rank or which missions unlock. Answer as you would on an ordinary day.</span></li>
+          </ul>
+          <div class="pb-facts">
+            <div class="pb-fact"><b>5</b><span>multiple-choice questions</span></div>
+            <div class="pb-fact"><b>~3 min</b><span>to complete</span></div>
+            <div class="pb-fact"><b>1</b><span>attempt, no going back</span></div>
+          </div>
+        </div>
+        <div class="ob-stage" aria-hidden="true">
+          <div class="pb-path">
+            <div class="pb-path-label">YOUR TRAINING PATH</div>
+            <div class="pb-node here">
+              <div class="pb-dot">1</div>
+              <div class="pb-body"><b>Pre-assessment <span class="pb-here-tag">YOU ARE HERE</span></b><p>Five questions that record your starting point.</p></div>
+            </div>
+            <div class="pb-node">
+              <div class="pb-dot">2</div>
+              <div class="pb-body"><b>Training missions</b><p>Six missions, 30 scenarios. Every answer comes with an explanation.</p></div>
+            </div>
+            <div class="pb-node">
+              <div class="pb-dot">3</div>
+              <div class="pb-body"><b>Post-assessment</b><p>The same five scenarios again, after your training.</p></div>
+            </div>
+            <div class="pb-node">
+              <div class="pb-dot">4</div>
+              <div class="pb-body"><b>Your results</b><p>Before-and-after scores, plus a report you can download.</p></div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="ob-foot">
+        <span class="ob-foot-note">Answer on your own and don&rsquo;t look anything up. An honest answer is more useful than a perfect one.</span>
+        <button type="button" class="btn btn-primary" id="pb-start-btn" onclick="PreBrief.begin()">Start pre-assessment <svg class="ic" aria-hidden="true"><use href="#i-arrow"/></svg></button>
+      </div>
+    </div>
+  </div>
+
+  <!-- TUTORIAL (8 steps, built by tutorial.js) -->
+  <div class="screen" id="tutorial-screen">
+    <div class="ob-shell">
+      <div class="ob-head">
+        <div class="ob-brand"><img class="logo-img" src="logo.png?v=2" alt=""><span>PHISHQUEST</span></div>
+        <button type="button" class="btn ob-skip" id="tut-skip"><span id="tut-skip-label">Skip tutorial</span> <svg class="ic" aria-hidden="true"><use href="#i-x"/></svg></button>
+      </div>
+      <div class="ob-meta">
+        <div class="ob-step-label" id="tut-step-label" aria-live="polite"></div>
+        <div class="ob-segs" id="tut-segs" aria-hidden="true"></div>
+      </div>
+      <div class="ob-card" id="tut-card">
+        <div class="ob-copy" id="tut-copy"></div>
+        <div class="ob-stage" id="tut-stage" aria-hidden="true"></div>
+      </div>
+      <div class="ob-foot">
+        <button type="button" class="btn btn-outline" id="tut-back" hidden>Back</button>
+        <span class="ob-spacer"></span>
+        <button type="button" class="btn btn-violet" id="tut-next">Next</button>
+      </div>
+    </div>
+  </div>
+
   <!-- MISSION HUB -->
   <div class="screen" id="mission-hub-screen">
     <div class="hub-layout">
 
       <!-- SIDEBAR -->
       <div class="sidebar">
-        <div class="side-brand">
-          <div class="side-shield"><svg class="ic" aria-hidden="true"><use href="#i-logo"/></svg></div>
+        <div class="side-brand" role="button" tabindex="0" title="Back to Mission Hub" aria-label="Back to Mission Hub" onclick="showScreen('mission-hub')" onkeydown="if(event.key==='Enter'){showScreen('mission-hub')}">
+          <div class="side-shield"><img class="logo-img" src="logo.png?v=2" alt="PhishQuest logo"></div>
           <div class="side-title">PHISHQUEST</div>
         </div>
         <div class="side-tag">Tactical cybersecurity awareness training portal.</div>
@@ -289,6 +368,9 @@
           </div>
           <div class="nav-item" onclick="showScreen('results-screen')">
             <span class="nav-icon"><svg class="ic" aria-hidden="true"><use href="#i-chart"/></svg></span> Results
+          </div>
+          <div class="nav-item" role="button" tabindex="0" onclick="Tutorial.open({replay:true})" onkeydown="if(event.key==='Enter'){Tutorial.open({replay:true})}">
+            <span class="nav-icon"><svg class="ic" aria-hidden="true"><use href="#i-book"/></svg></span> Tutorial
           </div>
           <div class="nav-item" onclick="confirmLogout()">
             <span class="nav-icon"><svg class="ic" aria-hidden="true"><use href="#i-logout"/></svg></span> Logout
@@ -308,7 +390,7 @@
         <div class="hub-topbar">
           <div class="hub-topbar-left">
             <div class="hub-eyebrow">MISSION HUB</div>
-            <h2 class="hub-title">Choose your next mission</h2>
+            <h2 class="hub-title">Take a look at your missions</h2>
             <div class="hub-sub">6 missions · 5 scenarios each</div>
           </div>
           <button class="agent-badge-btn" onclick="showRankPopup()" title="View your rank">
@@ -352,6 +434,16 @@
             <span class="completion-bar-pct" id="completion-percent">0% (0/30)</span>
           </div>
           <div class="completion-bar-track" id="completion-bar"></div>
+        </div>
+
+        <!-- QUICK GAME card -->
+        <div class="qg-card" id="qg-card" hidden>
+          <div class="qg-card-icon"><svg class="ic" aria-hidden="true"><use href="#i-bolt"/></svg></div>
+          <div class="qg-card-body">
+            <div class="qg-card-title" id="qg-card-title">Quick Game is locked</div>
+            <div class="qg-card-text" id="qg-card-text"></div>
+          </div>
+          <button type="button" class="btn btn-primary" id="qg-card-btn" onclick="QuickGame.start()" disabled>Locked</button>
         </div>
 
         <!-- YOUR MISSIONS header -->
@@ -481,6 +573,30 @@
     </div><!-- /.hub-layout -->
   </div>
 
+  <!-- RANK-UP POPUP (shown on the Mission Hub after the player reaches a new rank) -->
+  <div class="rankup-overlay" id="rankup-popup" style="display:none;" role="dialog" aria-modal="true" aria-labelledby="rankup-title">
+    <div class="rankup-card">
+      <div class="rankup-sparkles" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+      <div class="rankup-kicker">RANK UP!</div>
+      <div class="rankup-stage">
+        <div class="rankup-rays" aria-hidden="true"></div>
+        <div class="rankup-badge" id="rankup-badge" data-tier="2"></div>
+      </div>
+      <div class="rankup-name" id="rankup-title">JUNIOR AGENT</div>
+      <div class="rankup-tag" id="rankup-tag">Spotting the obvious traps.</div>
+      <div class="rankup-from">
+        <span id="rankup-old">NOVICE HUNTER</span>
+        <svg class="ic" aria-hidden="true"><use href="#i-arrow"/></svg>
+        <span id="rankup-new">JUNIOR AGENT</span>
+      </div>
+      <div class="rankup-pts" id="rankup-pts">75 / 300 pts</div>
+      <div class="rankup-actions">
+        <button class="btn btn-outline" id="rankup-view-btn" onclick="hideRankUpPopup(); showRankPopup()">View ranks</button>
+        <button class="btn btn-primary" id="rankup-continue-btn" onclick="hideRankUpPopup()">Continue</button>
+      </div>
+    </div>
+  </div>
+
   <!-- RANK POPUP -->
   <div class="rank-popup" id="rank-popup" style="display:none;">
     <div class="rank-popup-content">
@@ -489,9 +605,13 @@
       <!-- Current rank header -->
       <div class="rank-popup-hero">
         <div class="rank-popup-hero-label">YOUR RANK</div>
-        <div class="rank-popup-hero-icon" data-tier="1" id="rank-hero-icon"><svg class="ic" aria-hidden="true"><use href="#i-rank-1"/></svg></div>
-        <div class="rank-popup-hero-title" id="rank-current-title">NOVICE HUNTER</div>
-        <div class="rank-popup-hero-sub">Nothing phishes past you.<br><span id="rank-hero-agent">Agent #29402</span></div>
+        <div class="rank-popup-hero-row">
+          <div class="rank-popup-hero-icon" data-tier="1" id="rank-hero-icon"><svg class="ic" aria-hidden="true"><use href="#i-rank-1"/></svg></div>
+          <div class="rank-popup-hero-text">
+            <div class="rank-popup-hero-sub"><span id="rank-hero-agent">Agent #29402</span></div>
+            <div class="rank-popup-hero-title" id="rank-current-title">NOVICE HUNTER</div>
+          </div>
+        </div>
       </div>
 
       <!-- Progress bar row -->
@@ -560,8 +680,8 @@
   <div class="screen" id="mission-gameplay-screen">
     <div class="mission-layout">
       <div class="sidebar">
-        <div class="side-brand">
-          <div class="side-shield"><svg class="ic" aria-hidden="true"><use href="#i-logo"/></svg></div>
+        <div class="side-brand" role="button" tabindex="0" title="Back to Mission Hub" aria-label="Back to Mission Hub" onclick="showScreen('mission-hub')" onkeydown="if(event.key==='Enter'){showScreen('mission-hub')}">
+          <div class="side-shield"><img class="logo-img" src="logo.png?v=2" alt="PhishQuest logo"></div>
           <div class="side-title">PHISHQUEST</div>
         </div>
         <div class="side-tag">Tactical cybersecurity awareness training portal.</div>
@@ -589,6 +709,41 @@
           <button class="btn btn-violet" style="margin-right:auto;" onclick="showHint()"><svg class="ic" aria-hidden="true"><use href="#i-bulb"/></svg> Hint</button>
           <p id="mission-hint" style="display:none; color:#C9BEEA;"></p>
           <button class="btn btn-coral" onclick="submitMissionFindings()">Submit findings</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- QUICK GAME (endless practice) -->
+  <div class="screen" id="quick-game-screen">
+    <div class="mission-layout">
+      <div class="sidebar">
+        <div class="side-brand" role="button" tabindex="0" title="Back to Mission Hub" aria-label="Back to Mission Hub" onclick="QuickGame.exit()" onkeydown="if(event.key==='Enter'){QuickGame.exit()}">
+          <div class="side-shield"><img class="logo-img" src="logo.png?v=2" alt="PhishQuest logo"></div>
+          <div class="side-title">PHISHQUEST</div>
+        </div>
+        <div class="side-tag">Tactical cybersecurity awareness training portal.</div>
+        <div class="nav-item" onclick="QuickGame.exit()"><svg class="ic" aria-hidden="true"><use href="#i-compass"/></svg> Missions</div>
+        <div class="nav-item" onclick="showScreen('results-screen')"><svg class="ic" aria-hidden="true"><use href="#i-chart"/></svg> Results</div>
+        <div class="nav-item" onclick="confirmLogout()"><svg class="ic" aria-hidden="true"><use href="#i-logout"/></svg> Logout</div>
+        </div>
+      <div class="mission-main">
+        <div class="tactical-head">
+          <div>
+            <div class="m-label">QUICK GAME · <span id="qg-type">EMAIL</span></div>
+            <div class="m-sub" id="qg-round">Situation 1</div>
+          </div>
+          <button type="button" class="btn btn-outline qg-exit" onclick="QuickGame.exit()">End practice</button>
+        </div>
+        <div class="instruction-row">
+          <div class="instruction-box"><span class="instruction-label">INSTRUCTIONS</span><p id="qg-instruction"></p></div>
+          <span class="found-badge" id="qg-selected">SELECTED: 0</span>
+        </div>
+        <div id="qg-content"></div>
+        <div class="hint-row">
+          <button type="button" class="btn btn-outline" id="qg-none" onclick="QuickGame.none()">Nothing suspicious</button>
+          <button type="button" class="btn btn-coral" id="qg-check" onclick="QuickGame.check()">Check my answer</button>
+          <button type="button" class="btn btn-violet" id="qg-next" onclick="QuickGame.next()" hidden>Next situation</button>
         </div>
       </div>
     </div>
@@ -664,7 +819,7 @@
           <div class="intel-hint">Read carefully - every detail counts.</div>
           <div class="intel-footer">
             <span class="checkbox-icon"><svg class="ic" aria-hidden="true"><use href="#i-check-square"/></svg></span>
-            <span>Correct answers yield access to senior missions.</span>
+            <span>Your answers are compared with your pre-assessment in your results.</span>
           </div>
         </div>
         <div class="assessment-right">
@@ -716,6 +871,18 @@
 
 </div>
 
+<!-- NOTHING SELECTED WARNING (missions) -->
+<div class="confirm-overlay" id="empty-submit" role="alertdialog" aria-modal="true" aria-labelledby="empty-submit-title" aria-describedby="empty-submit-text">
+  <div class="confirm-box warn-box">
+    <div class="warn-tag">MISSION ALERT</div>
+    <div class="warn-icon"><svg class="ic" aria-hidden="true"><use href="#i-alert"/></svg></div>
+    <h3 id="empty-submit-title">Nothing selected yet</h3>
+    <p id="empty-submit-text">Agent, you can't submit an empty report. Tap at least one thing that looks suspicious first.</p>
+    <div class="warn-count">SELECTED: 0</div>
+    <button type="button" class="btn warn-btn" id="empty-submit-ok" onclick="closeEmptySubmit()">Back to mission</button>
+  </div>
+</div>
+
 <!-- LOGOUT CONFIRMATION -->
 <div class="confirm-overlay" id="logout-confirm" role="dialog" aria-modal="true" aria-labelledby="logout-confirm-title">
   <div class="confirm-box">
@@ -729,9 +896,12 @@
   </div>
 </div>
 
-<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
-<script src="app.js?v=9"></script>
-<script src="js/auth.js?v=10"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="sfx.js?v=3"></script>
+<script src="app.js?v=21"></script>
+<script src="quickgame.js?v=3"></script>
+<script src="tutorial.js?v=2"></script>
+<script src="js/auth.js?v=14"></script>
 <script>
 // Servers are case-sensitive: the file is register.php, so never call Register.php
 (function(){
