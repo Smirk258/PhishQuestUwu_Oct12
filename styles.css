@@ -1409,11 +1409,12 @@ body::before{
 #qg-content{ flex:1; min-height:0; overflow-y:auto; width:100%; max-width:860px; align-self:center; margin-bottom:20px; scrollbar-width:thin; scrollbar-color:var(--violet) var(--ink2); }
 #quick-game-screen .btn[hidden]{ display:none; }
 #quick-game-screen .hint-row #qg-check, #quick-game-screen .hint-row #qg-next{ margin-left:auto; }
+#quick-game-screen .hint-row #qg-safe{ margin-left:0; margin-right:auto; }
+#quick-game-screen .hint-row #qg-safe + #qg-check{ margin-left:auto; }
+.qg-safe, .qg-safe:hover, .qg-safe:focus-visible{ color:var(--lime); border-color:var(--lime); --ic-cut:var(--ink); }
+.qg-safe:hover:not(:disabled), .qg-safe:focus-visible{ background:rgba(198,255,61,.12); }
+.qg-safe:disabled{ opacity:.4; }
 .qg-exit{ padding:10px 16px; font-size:13px; }
-/* Quick Game "Nothing suspicious" + "End practice": same colors as the Exit tutorial button (yellow, lime on hover) */
-#quick-game-screen #qg-none, #quick-game-screen .qg-exit{ background:var(--yellow); color:#2B1D00; border-color:#000; }
-#quick-game-screen #qg-none:hover, #quick-game-screen #qg-none:active, #quick-game-screen #qg-none:focus-visible,
-#quick-game-screen .qg-exit:hover, #quick-game-screen .qg-exit:active, #quick-game-screen .qg-exit:focus-visible{ background:var(--lime); color:#12210A; border-color:#000; }
 .qg-card{ display:flex; align-items:center; gap:16px; background:var(--ink2); border:2px solid var(--line); border-radius:16px; padding:16px 20px; margin-bottom:22px; }
 .qg-card[hidden]{ display:none; }
 .qg-card.open{ border-color:var(--lime); }
@@ -1566,3 +1567,11 @@ body::before{
 .mx-peek span{ font-family:'Inter',Arial,sans-serif; color:#80868b; margin-right:4px; }
 .mx-peek em{ display:block; margin-top:5px; font-family:'Inter',Arial,sans-serif; font-style:normal; font-weight:700; font-size:11.5px; color:#5B2FE0; }
 @keyframes peekIn{ from{opacity:0; transform:translateY(-4px);} to{opacity:1; transform:none;} }
+/* Quick Game "End practice" uses the same yellow as the tutorial exit button */
+.qg-exit {
+  background: var(--yellow); color: #2B1D00; border-color: #000;
+}
+
+.qg-exit:hover, .qg-exit:active, .qg-exit:focus-visible {
+  background: var(--lime); color: #12210A; border-color: #000;
+}

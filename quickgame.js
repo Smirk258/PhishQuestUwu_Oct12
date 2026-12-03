@@ -46,10 +46,15 @@ const money = () => '₱' + pick([49, 85, 120, 250, 399, 780, 1250, 3400]).toLoc
 const ref = () => pick(['TX', 'REF', 'ORD', 'ACC', 'CASE']) + '-' + (100000 + rand(900000));
 const clock = () => `${1 + rand(11)}:${String(rand(60)).padStart(2, '0')} ${pick(['AM', 'PM'])}`;
 
-/* Chooses which parts are red flags. About 1 in 4 scenarios is completely safe.
+/* About one round in four has no red flags at all. The player answers those with the
+   "Nothing suspicious" button, so selecting nothing and pressing Check still shows the
+   "Nothing selected yet" warning. */
+const SAFE_ROUNDS = true;
+
+/* Chooses which parts are red flags.
    `strong` parts prove a scam; `extra` parts only appear together with a strong one. */
 function chooseFlags(strong, extra) {
-  if (chance(0.25)) return new Set();
+  if (SAFE_ROUNDS && chance(0.25)) return new Set();
   return new Set([...some(strong, 1 + rand(Math.min(2, strong.length))), ...extra.filter(() => chance(0.4))]);
 }
 
@@ -101,7 +106,7 @@ function genEmail() {
 /* ---------- 2. Links ---------- */
 function genLinks() {
   const orgs = some(ORGS, 4);
-  const safe = chance(0.2);
+  const safe = SAFE_ROUNDS && chance(0.2);
   const bad = new Set(safe ? [] : some([0, 1, 2, 3], 1 + rand(3)));
   const content = [], explanations = {}, safeNotes = {};
   orgs.forEach((o, i) => {
@@ -197,7 +202,7 @@ const CHATS = [
 ];
 
 function genChat() {
-  const c = pick(CHATS), safe = chance(0.25);
+  const c = pick(CHATS), safe = SAFE_ROUNDS && chance(0.25);
   const bads = safe ? [] : some(c.bad, 1 + rand(2));
   const oks = some(c.ok, 3 - bads.length);
   const lines = shuffle([...bads.map(b => ({ message: b[0], flag: b[1], why: b[2] })), ...oks.map(m => ({ message: m }))]);
@@ -227,7 +232,7 @@ function genPopup() {
   };
   let popup;
 
-  if (chance(0.25)) { // a harmless pop-up
+  if (SAFE_ROUNDS && chance(0.25)) { // a harmless pop-up
     popup = pick([
       { style: 'modal', title: { text: 'Join our weekly newsletter?', hs: 'a' }, body: [{ text: 'One email every Friday. You can unsubscribe anytime.', hs: 'b' }], buttons: [{ text: 'No thanks', hs: 'c' }, { text: 'Subscribe', primary: true }] },
       { style: 'modal', title: { text: 'Your cookie choices', hs: 'a' }, body: [{ text: 'We use cookies to remember your settings. You can reject the optional ones.', hs: 'b' }], buttons: [{ text: 'Reject optional', hs: 'c' }, { text: 'Accept all', primary: true }] },
@@ -286,7 +291,7 @@ function genWifi() {
   const locked = chance(0.5);
   const fakes = shuffle([real + pick(['_Free', '_5G', '_Fast', '_Plus']), real.replace('_', '-'), real.replace('_', ' '), real.replace('a', '4'), real + '2', 'FREE_' + key])
     .filter(s => s !== real);
-  const safe = chance(0.2);
+  const safe = SAFE_ROUNDS && chance(0.2);
   const nets = [{ ssid: real, secure: locked, bars: 2 + rand(2), flag: false, safe: 'It matches the posted name exactly.' }];
   if (!safe) some(fakes, 1 + rand(3)).forEach(s => nets.push({ ssid: s, secure: false, bars: 3 + rand(2), flag: true, why: 'It looks like the posted name but is not the same. A copy like this can be an evil twin.' }));
   some(['PLDTHome_' + (1000 + rand(9000)), 'iPhone ni ' + pick(PEOPLE), 'Printer_' + (10 + rand(89)), 'StaffOnly_' + rand(9), 'Globe_AtHome_' + (100 + rand(900))], 5 - nets.length).forEach(s =>
@@ -382,7 +387,7 @@ function show() {
   AppState.selectedIndicators = [];
   $('qg-type').textContent = TYPES[current.type][0].toUpperCase();
   $('qg-round').textContent = `Situation ${count}`;
-  $('qg-instruction').textContent = current.instruction;
+  $('qg-instruction').textContent = current.instruction + ' If everything looks safe, press \u201cNothing suspicious\u201d.';
   updateCount();
   const box = $('qg-content');
   box.innerHTML = `<div class="mx-context"><span class="mx-context-tag">WHAT YOU KNOW</span> ${current.context}</div>`;
@@ -393,19 +398,44 @@ function show() {
   ({ email: renderEmailScenario, links: renderLinksScenario, website: renderWebsiteScenario,
      chat: renderChatScenario, popup: renderPopupScenario, wifi: renderWifiScenario })[current.type](view, box);
   $('qg-check').hidden = false;
-  $('qg-none').hidden = false;
+  $('qg-safe').hidden = false;
   $('qg-next').hidden = true;
+  updateCount();
   box.scrollTop = 0;
 }
 
-function updateCount() { $('qg-selected').textContent = `SELECTED: ${AppState.selectedIndicators.length}`; }
+function updateCount() {
+  const n = AppState.selectedIndicators.length;
+  $('qg-selected').textContent = `SELECTED: ${n}`;
+  // "Nothing suspicious" only makes sense while nothing is selected
+  const safeBtn = $('qg-safe');
+  if (safeBtn) safeBtn.disabled = n > 0;
+}
 
-function check(nothing) {
+function check() {
   if (answered) return;
   if (document.querySelector('#qg-content .mx-msg-row.pending')) { finishChatReveal(); return; } // show all messages first
   const picked = AppState.selectedIndicators;
-  // Submitting with nothing selected is a valid answer here: "nothing is suspicious"
-  if (nothing) { picked.length = 0; document.querySelectorAll('#qg-content .hs').forEach(e => e.classList.remove('selected')); updateCount(); }
+  // Same rule as the missions: nothing selected means nothing is submitted
+  if (!picked.length) {
+    showEmptySubmit({
+      tag: 'QUICK GAME', button: 'Back to game',
+      text: 'Tap at least one thing that looks suspicious. If you think everything here is safe, press \u201cNothing suspicious\u201d instead.'
+    });
+    return;
+  }
+  grade(picked);
+}
+
+// The player says the whole scenario is safe
+function safe() {
+  if (answered) return;
+  if (document.querySelector('#qg-content .mx-msg-row.pending')) { finishChatReveal(); return; }
+  if (AppState.selectedIndicators.length) return;   // button is disabled in that case
+  grade([]);
+}
+
+function grade(picked) {
   answered = true;
 
   const correct = getCorrectIndicators(current);
@@ -421,7 +451,7 @@ function check(nothing) {
   const good = !missed.length && !wrong.length;
   if (window.SFX) SFX.result(good ? 'good' : 'miss');
   const title = good ? (correct.length ? 'You caught every red flag' : 'Correct, this one was safe')
-    : !correct.length ? 'This one was actually safe' : missed.length ? 'Some red flags got past you' : 'All found, but some picks were safe';
+    : !correct.length ? 'This one was actually safe' : !picked.length ? 'This one was not safe' : missed.length ? 'Some red flags got past you' : 'All found, but some picks were safe';
 
   const row = (ok, label, name, text) => `<li class="${ok ? 'ok' : 'bad'}">${icon(ok ? 'check' : 'x')}<div><b>${label}: ${name}</b><p>${text}</p></div></li>`;
   const why = id => (current.explanations && current.explanations[id]) || (current.hotspots && current.hotspots[id].why) || '';
@@ -436,7 +466,7 @@ function check(nothing) {
   panel.innerHTML = `<h3>${title}</h3><ul>${rows}</ul>`;
   $('qg-content').appendChild(panel);
   $('qg-check').hidden = true;
-  $('qg-none').hidden = true;
+  $('qg-safe').hidden = true;
   $('qg-next').hidden = false;
   panel.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
 }
@@ -452,12 +482,5 @@ function exit() {
 const baseHub = window.updateMissionHub;
 window.updateMissionHub = function () { baseHub.apply(this, arguments); updateHubCard(); };
 
-// The missions keep their own pop-up wording
-const baseSubmit = window.submitMissionFindings;
-window.submitMissionFindings = function () {
-  $('empty-submit-text').textContent = "Agent, you can't submit an empty report. Tap at least one thing that looks suspicious first.";
-  return baseSubmit.apply(this, arguments);
-};
-
-window.QuickGame = { start, exit, next: show, check: () => check(false), none: () => check(true), generators: TYPES, isPerfect, current: () => current };
+window.QuickGame = { start, exit, next: show, check: () => check(), safe: () => safe(), generators: TYPES, isPerfect, current: () => current };
 })();

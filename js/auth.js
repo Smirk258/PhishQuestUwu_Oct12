@@ -44,16 +44,55 @@ function setBusy(formId, busy) {
 }
 
 // Authentication Functions
+
+// Login errors: a wrong Student ID shows under the Student ID field, a wrong password under the password field.
+// Anything else (server down, etc.) uses the general red message under the button.
+function clearLoginErrors() {
+  ['login-error', 'login-username-error', 'login-password-error'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.textContent = '';
+  });
+  document.querySelectorAll('#login-form .auth-input-row.has-error').forEach(r => r.classList.remove('has-error'));
+  ['login-username', 'login-password'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.removeAttribute('aria-invalid');
+  });
+}
+
+function setLoginFieldError(field, message) {
+  const input = document.getElementById('login-' + field);
+  const err = document.getElementById('login-' + field + '-error');
+  if (!input || !err) { document.getElementById('login-error').textContent = message; return; }
+  err.textContent = message;
+  input.closest('.auth-input-row').classList.add('has-error');
+  input.setAttribute('aria-invalid', 'true');
+}
+
+// The red message goes away as soon as the player starts fixing that field
+function initLoginErrorClearing() {
+  [['login-username', 'login-username-error'], ['login-password', 'login-password-error']].forEach(([inputId, errId]) => {
+    const input = document.getElementById(inputId);
+    if (!input) return;
+    input.addEventListener('input', () => {
+      document.getElementById(errId).textContent = '';
+      input.closest('.auth-input-row').classList.remove('has-error');
+      input.removeAttribute('aria-invalid');
+    });
+  });
+}
+
 async function handleLogin() {
   const username = document.getElementById('login-username').value.trim();
   const password = document.getElementById('login-password').value;
   const errorElement = document.getElementById('login-error');
-  errorElement.textContent = '';
+  clearLoginErrors();
   const noticeElement = document.getElementById('login-notice');
   if (noticeElement) noticeElement.textContent = '';
 
   if (!username || !password) {
-    errorElement.textContent = 'Please enter both Student ID and password';
+    if (!username) setLoginFieldError('username', 'Enter your Student ID.');
+    if (!password) setLoginFieldError('password', 'Enter your password.');
+    document.getElementById(!username ? 'login-username' : 'login-password').focus();
     return;
   }
 
@@ -64,7 +103,10 @@ async function handleLogin() {
       if (result.ok && result.data && result.data.success) {
         startSession(result.data.user);
       } else {
-        errorElement.textContent = serverProblemMessage(result, 'login.php');
+        const field = result.data && result.data.field;
+        const message = serverProblemMessage(result, 'login.php');
+        if (field === 'username' || field === 'password') setLoginFieldError(field, message);
+        else errorElement.textContent = message;
       }
     } catch (e) {
       errorElement.textContent = serverDownMessage();
@@ -74,9 +116,10 @@ async function handleLogin() {
   }
 
   // Local (LocalStorage) accounts
-  const user = window.AppState.users.find(u => u.username === username && u.password === password);
-  if (user) startSession(user);
-  else errorElement.textContent = 'Invalid Student ID or password';
+  const account = window.AppState.users.find(u => u.username === username);
+  if (!account) setLoginFieldError('username', 'No account found with this Student ID.');
+  else if (account.password !== password) setLoginFieldError('password', 'Wrong password. Please try again.');
+  else startSession(account);
 }
 
 async function handleRegister() {
@@ -181,7 +224,7 @@ function handleLogout() {
   document.getElementById('register-email').value = '';
   document.getElementById('register-password').value = '';
   document.getElementById('register-confirm').value = '';
-  document.getElementById('login-error').textContent = '';
+  clearLoginErrors();
   document.getElementById('register-error').textContent = '';
   resetPasswordToggles();
 
@@ -206,7 +249,7 @@ function initAuthTabs() {
       document.getElementById(tabName + '-form').classList.add('active');
 
       // Clear errors
-      document.getElementById('login-error').textContent = '';
+      clearLoginErrors();
       document.getElementById('register-error').textContent = '';
     });
   });
@@ -443,5 +486,6 @@ async function handleResetPassword() {
 // Initialize authentication when DOM is ready
 document.addEventListener('DOMContentLoaded', () => {
   initAuthTabs();
+  initLoginErrorClearing();
   initRegisterInputRules();
 });

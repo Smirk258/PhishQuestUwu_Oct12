@@ -1,4 +1,3 @@
-
 <?php
 session_start();
 require_once __DIR__ . "/db.php";
@@ -42,10 +41,20 @@ try {
     $stmt->execute([$username]);
     $row = $stmt->fetch();
 
-    if (!$row || !password_verify($password, $row["password"])) {
+    // Tell the page WHICH field is wrong so it can show the message under that field
+    if (!$row) {
         respond(401, [
             "success" => false,
-            "message" => "Invalid Student ID or password."
+            "field" => "username",
+            "message" => "No account found with this Student ID."
+        ]);
+    }
+
+    if (!password_verify($password, $row["password"])) {
+        respond(401, [
+            "success" => false,
+            "field" => "password",
+            "message" => "Wrong password. Please try again."
         ]);
     }
 

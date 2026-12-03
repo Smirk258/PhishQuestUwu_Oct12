@@ -7,9 +7,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Roboto:wght@400;500;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/auth.css?v=10">
-<link rel="stylesheet" href="styles.css?v=24">
-<link rel="stylesheet" href="css/onboarding.css?v=3">
+<link rel="stylesheet" href="css/auth.css?v=11">
+<link rel="stylesheet" href="styles.css?v=26">
+<link rel="stylesheet" href="css/onboarding.css?v=7">
 <style>
 /* ---------- Forgot password ---------- */
 .auth-forgot-row {
@@ -134,6 +134,7 @@
               <span class="icon"><svg class="ic" aria-hidden="true"><use href="#i-id"/></svg></span>
               <input type="text" id="login-username" placeholder="e.g. 02000123456" inputmode="numeric" maxlength="11">
             </div>
+            <p class="auth-error-message field-error" id="login-username-error" role="alert"></p>
             <p class="auth-helper-text field-hint" id="login-username-hint" hidden>Type numbers only.</p>
             <p class="auth-helper-text">Use the ID on your school portal.</p>
             <div class="auth-field-label">Password</div>
@@ -142,6 +143,7 @@
               <input type="password" id="login-password" placeholder="Enter your password">
               <button type="button" class="pw-toggle" aria-label="Show password" onclick="togglePassword('login-password', this)"><svg class="ic" aria-hidden="true"><use href="#i-eye-off"/></svg></button>
             </div>
+            <p class="auth-error-message field-error" id="login-password-error" role="alert"></p>
             <div class="auth-forgot-row"><button type="button" class="auth-link" onclick="showForgot()">Forgot password?</button></div>
             <button class="auth-btn auth-btn-primary" onclick="handleLogin()">Begin training <svg class="ic" aria-hidden="true"><use href="#i-arrow"/></svg></button>
             <p class="auth-success-message" id="login-notice"></p>
@@ -333,6 +335,7 @@
     <div class="ob-shell">
       <div class="ob-head">
         <div class="ob-brand"><img class="logo-img" src="logo.png?v=2" alt=""><span>PHISHQUEST</span></div>
+        <span class="tut-chip"><svg class="ic" aria-hidden="true"><use href="#i-book"/></svg>Tutorial</span>
         <button type="button" class="btn ob-skip" id="tut-skip"><span id="tut-skip-label">Skip tutorial</span> <svg class="ic" aria-hidden="true"><use href="#i-x"/></svg></button>
       </div>
       <div class="ob-meta">
@@ -741,7 +744,7 @@
         </div>
         <div id="qg-content"></div>
         <div class="hint-row">
-          <button type="button" class="btn btn-outline" id="qg-none" onclick="QuickGame.none()">Nothing suspicious</button>
+          <button type="button" class="btn btn-outline qg-safe" id="qg-safe" onclick="QuickGame.safe()" title="Use this when you think nothing here is suspicious"><svg class="ic" aria-hidden="true"><use href="#i-shield"/></svg>Nothing suspicious</button>
           <button type="button" class="btn btn-coral" id="qg-check" onclick="QuickGame.check()">Check my answer</button>
           <button type="button" class="btn btn-violet" id="qg-next" onclick="QuickGame.next()" hidden>Next situation</button>
         </div>
@@ -874,11 +877,11 @@
 <!-- NOTHING SELECTED WARNING (missions) -->
 <div class="confirm-overlay" id="empty-submit" role="alertdialog" aria-modal="true" aria-labelledby="empty-submit-title" aria-describedby="empty-submit-text">
   <div class="confirm-box warn-box">
-    <div class="warn-tag">MISSION ALERT</div>
+    <div class="warn-tag" id="empty-submit-tag">MISSION ALERT</div>
     <div class="warn-icon"><svg class="ic" aria-hidden="true"><use href="#i-alert"/></svg></div>
     <h3 id="empty-submit-title">Nothing selected yet</h3>
     <p id="empty-submit-text">Agent, you can't submit an empty report. Tap at least one thing that looks suspicious first.</p>
-    <div class="warn-count">SELECTED: 0</div>
+    <div class="warn-count" id="empty-submit-count">SELECTED: 0</div>
     <button type="button" class="btn warn-btn" id="empty-submit-ok" onclick="closeEmptySubmit()">Back to mission</button>
   </div>
 </div>
@@ -898,10 +901,10 @@
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 <script src="sfx.js?v=3"></script>
-<script src="app.js?v=21"></script>
-<script src="quickgame.js?v=3"></script>
+<script src="app.js?v=22"></script>
+<script src="quickgame.js?v=5"></script>
 <script src="tutorial.js?v=2"></script>
-<script src="js/auth.js?v=14"></script>
+<script src="js/auth.js?v=15"></script>
 <script>
 // Servers are case-sensitive: the file is register.php, so never call Register.php
 (function(){

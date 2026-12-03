@@ -1349,7 +1349,7 @@ function selectPreAssessmentOption(index, element) {
 
 function nextPreAssessment() {
   if (AppState.selectedOption === null) {
-    alert('Please select an answer');
+    showEmptySubmit({ tag: 'ASSESSMENT', title: 'No answer selected', text: 'Pick one answer before you continue.', button: 'Back to question', count: false });
     return;
   }
   
@@ -2075,8 +2075,20 @@ function showHint() {
   }
 }
 
-// Pop-up shown when the player submits without selecting anything
-function showEmptySubmit() {
+// Pop-up shown when the player submits without selecting anything (missions, Quick Game, assessments)
+function showEmptySubmit(opts) {
+  const o = Object.assign({
+    tag: 'MISSION ALERT',
+    title: 'Nothing selected yet',
+    text: "Agent, you can't submit an empty report. Tap at least one thing that looks suspicious first.",
+    button: 'Back to mission',
+    count: true
+  }, opts || {});
+  document.getElementById('empty-submit-tag').textContent = o.tag;
+  document.getElementById('empty-submit-title').textContent = o.title;
+  document.getElementById('empty-submit-text').textContent = o.text;
+  document.getElementById('empty-submit-ok').textContent = o.button;
+  document.getElementById('empty-submit-count').style.display = o.count ? '' : 'none';
   if (window.SFX) SFX.warn();
   document.getElementById('empty-submit').classList.add('open');
   document.getElementById('empty-submit-ok').focus();
@@ -2392,7 +2404,7 @@ function selectPostAssessmentOption(index, element) {
 
 function nextPostAssessment() {
   if (AppState.selectedOption === null) {
-    alert('Please select an answer');
+    showEmptySubmit({ tag: 'ASSESSMENT', title: 'No answer selected', text: 'Pick one answer before you continue.', button: 'Back to question', count: false });
     return;
   }
   
