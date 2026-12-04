@@ -1,3 +1,12 @@
+/*
+ * File: styles.css
+ * Feature: Core PhishQuest Design System & Gameplay UI Styles
+ * Purpose: Defines shared color/shadow theme tokens, screen switcher layout,
+ *          pre/post assessment cards and visual mock-ups, Mission Hub sidebar,
+ *          stats & mission cards, Rank Ladder & Rank-Up celebration modals,
+ *          interactive scenario renderers (email, links, browser, chat, popup, wifi),
+ *          Quick Game UI, feedback/results screens, and mobile responsive rules.
+ */
 :root{
   --ink:#1B1030;
   --ink2:#241640;
@@ -818,6 +827,15 @@ table.results-table td{ padding:15px; font-size:14px; border-bottom:1px solid va
 }
 
 /* ===== PhishQuest icon system (solid glyphs) ===== */
+/*
+ * File: styles.css
+ * Feature: Core PhishQuest Design System & Gameplay UI Styles
+ * Purpose: Defines shared color/shadow theme tokens, screen switcher layout,
+ *          pre/post assessment cards and visual mock-ups, Mission Hub sidebar,
+ *          stats & mission cards, Rank Ladder & Rank-Up celebration modals,
+ *          interactive scenario renderers (email, links, browser, chat, popup, wifi),
+ *          Quick Game UI, feedback/results screens, and mobile responsive rules.
+ */
 :root{--ic-cut:#2A1B4A}
 .ic{width:1em;height:1em;display:inline-block;flex-shrink:0;vertical-align:middle}
 .ic-inline{width:1.15em;height:1.15em;vertical-align:-.2em;margin-right:.4em}

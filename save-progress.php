@@ -1,11 +1,19 @@
-
 <?php
+/**
+ * File: save-progress.php
+ * Feature: Gameplay & Assessment Progress Persistence
+ * Purpose: Persists the authenticated user's total score, completed scenario count,
+ *          pre/post assessment scores and completion flags, and serialized per-mission
+ *          scenario progress JSON into the `user_progress` table.
+ */
+
 session_start();
 
 header("Content-Type: application/json");
 
 require_once __DIR__ . "/db.php";
 
+// Only accept authenticated POST JSON payloads.
 if ($_SERVER["REQUEST_METHOD"] !== "POST") {
     http_response_code(405);
     echo json_encode([
@@ -35,6 +43,7 @@ if (!is_array($data)) {
     exit;
 }
 
+// Sanitize numeric counters, boolean flags, and mission progress JSON before writing to MySQL.
 $userId = (int) $_SESSION["user_id"];
 
 $score = max(0, (int) ($data["score"] ?? 0));
@@ -75,6 +84,7 @@ if ($missionProgress === false) {
 }
 
 try {
+    // Update the user's existing row in user_progress.
     $stmt = $pdo->prepare(
         "UPDATE user_progress
          SET score = ?,
@@ -98,6 +108,7 @@ try {
         $userId
     ]);
 
+    // Distinguish an unchanged row (rowCount === 0) from a missing user_progress record.
     if ($stmt->rowCount() === 0) {
         $check = $pdo->prepare(
             "SELECT id FROM user_progress WHERE user_id = ?"

@@ -1,9 +1,21 @@
 <?php
+/**
+ * File: register.php
+ * Feature: User Registration (New Agent Onboarding)
+ * Purpose: Validates registration input (name format, numeric Student ID up to 11 digits,
+ *          @gmail.com address, 8-72 character password), enforces uniqueness, creates
+ *          rows in `users` and `user_progress` atomically, assigns a 5-digit agent number,
+ *          and starts an authenticated session.
+ */
+
 session_start();
 require_once __DIR__ . "/db.php";
 
 header("Content-Type: application/json; charset=utf-8");
 
+/**
+ * Send a JSON response with the given HTTP status code and stop execution.
+ */
 function respond($status, $data) {
     http_response_code($status);
     echo json_encode($data);
@@ -26,6 +38,7 @@ $username = trim($data["username"] ?? "");
 $email = strtolower(trim($data["email"] ?? ""));
 $password = $data["password"] ?? "";
 
+// Server-side validation mirroring frontend rules in js/auth.js.
 if (
     $firstName === "" || $lastName === "" ||
     $username === "" || $email === "" ||
@@ -68,6 +81,7 @@ if (strlen($password) < 8 || strlen($password) > 72) {
 }
 
 try {
+    // Reject duplicate Student IDs or Gmail addresses before inserting.
     $check = $pdo->prepare(
         "SELECT id FROM users WHERE username = ? OR email = ?"
     );
@@ -83,6 +97,7 @@ try {
     $agentNumber = random_int(10000, 99999);
     $hash = password_hash($password, PASSWORD_DEFAULT);
 
+    // Insert the user and initialize their empty progress record in a single transaction.
     $pdo->beginTransaction();
 
     $stmt = $pdo->prepare(
@@ -106,6 +121,7 @@ try {
 
     $pdo->commit();
 
+    // Rotate session ID and log the new user in immediately.
     session_regenerate_id(true);
     $_SESSION["user_id"] = $userId;
 

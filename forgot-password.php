@@ -1,9 +1,20 @@
 <?php
+/**
+ * File: forgot-password.php
+ * Feature: Password Recovery (Step 1 — Ticket Generation)
+ * Purpose: Validates the submitted email address and issues a short-lived (10-minute)
+ *          HMAC-SHA256 ticket used by the Google Apps Script mail service to decide
+ *          whether to send a 6-digit recovery code, without revealing account existence.
+ */
+
 require_once __DIR__ . "/db.php";
 require_once __DIR__ . "/mail-config.php";
 
 header("Content-Type: application/json; charset=utf-8");
 
+/**
+ * Send a JSON response with the given HTTP status code and stop execution.
+ */
 function respond($status, $data) {
     http_response_code($status);
     echo json_encode($data);

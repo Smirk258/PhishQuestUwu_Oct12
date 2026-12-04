@@ -1,3 +1,10 @@
+/*
+ * File: css/onboarding.css
+ * Feature: Onboarding Screens Styling (Pre-Assessment Briefing & 8-Step Tutorial)
+ * Purpose: Styles the full-screen onboarding shell, segmented progress bar,
+ *          two-column briefing/tutorial cards, animated step transitions,
+ *          annotated phishing UI mock-ups (.tut-mock), and responsive breakpoints.
+ */
 /* PhishQuest onboarding: pre-assessment briefing + how-to-play tutorial.
    Uses the same tokens as styles.css (--ink, --violet, --lime, --yellow, --coral, --line). */
 

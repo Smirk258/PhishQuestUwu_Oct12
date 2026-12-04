@@ -1,3 +1,14 @@
+/**
+ * File: app.js
+ * Feature: Core PhishQuest Application Engine
+ * Purpose: Manages global application state (`AppState`), all 6 missions and 30
+ *          scenario datasets (`Missions`), pre/post assessments (`AssessmentQuestions`
+ *          and SVG/HTML visual builders), server API persistence (`save-progress.php`,
+ *          `save-assessment.php`, `session.php`), screen routing, rank ladder &
+ *          rank-up celebration popups, Mission Hub rendering, interactive scenario
+ *          renderers (email, links, website, chat, popup, wifi), scoring/feedback,
+ *          PDF report export (`jsPDF`), and session keep-alive.
+ */
 // ── Server settings ───────────────────────────────────────────
 // true  = accounts and progress are saved in MySQL through the PHP files.
 //         Open the game from http://localhost/phishquest/ (XAMPP: Apache + MySQL running).
@@ -5,7 +16,9 @@
 const USE_SERVER = true;
 const API_BASE = '';   // the PHP files sit in the same folder as index.html
 
+/** Map a rank display name to its numeric tier (1–5) for badge styling and icons. */
 const RANK_TIERS={'NOVICE HUNTER':1,'JUNIOR AGENT':2,'SKILLED OPERATIVE':3,'SENIOR AGENT':4,'MASTER HUNTER':5};function rankTier(n){return RANK_TIERS[n]||1;}
+/** Return an inline SVG `<use>` icon element referencing a symbol defined in index.html. */
 function icon(n,c){return '<svg class="ic'+(c?' '+c:'')+'" aria-hidden="true"><use href="#i-'+n+'"/></svg>';}
 // Application State (shared with auth.js)
 const AppState = {
@@ -691,6 +704,11 @@ const Missions = {
 
 };
 
+/**
+ * Normalize raw scenario definitions at startup: turns Wi-Fi networks into hotspots,
+ * extracts `explanations` (phishing flags) and `safeNotes` (legitimate parts), and
+ * computes each scenario's total indicator count.
+ */
 // Work out how many real indicators each scenario has and prepare the feedback text.
 (function normalizeMissions() {
   Object.values(Missions).forEach(m => m.scenarios.forEach(sc => {
@@ -767,6 +785,7 @@ const AssessmentQuestions = [
 // ---------- Assessment scenario visuals (realistic mock-ups) ----------
 const SV_CREST = '<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M12 2.5 20.5 5.7v5.8c0 5-3.4 8.7-8.5 10-5.1-1.3-8.5-5-8.5-10V5.7Z" fill="currentColor"/><path d="m8.2 12.1 2.7 2.7 5-5.4" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 
+/** Build the HTML/SVG visual mock-up displayed beside each pre/post assessment question. */
 function buildAssessmentVisual(type) {
   const bar = (title) => '<div class="sv-bar"><span class="sv-dots"><i></i><i></i><i></i></span><span class="sv-bar-title">' + title + '</span></div>';
   const pill = (t) => '<div class="sv-pill">' + t + '</div>';
@@ -873,6 +892,7 @@ function buildAssessmentVisual(type) {
   return '';
 }
 
+/** Render a mock-up visual for the given assessment scenario type into `containerId`. */
 function renderAssessmentVisual(containerId, type) {
   const el = document.getElementById(containerId);
   if (!el) return;
@@ -884,6 +904,7 @@ function renderAssessmentVisual(containerId, type) {
 // handleLogin(), handleRegister(), handleLogout() are now in auth.js
 
 // Save User Progress (used by application logic)
+/** Ensure every mission 1..MISSION_COUNT exists with a normalized `{ completed, scenarios }` structure. */
 // Keeps every mission 1..MISSION_COUNT present, whatever the server sent back
 function normalizeProgress(mp) {
   const out = {};
@@ -919,6 +940,7 @@ function serverProblemMessage(result, file) {
   return 'Server error. Check that MySQL is running and the "phishquest" database exists.';
 }
 
+/** Display a temporary floating banner when saving progress to the server fails. */
 function showSaveWarning(message) {
   let el = document.getElementById('save-warning');
   if (!el) {
@@ -936,6 +958,7 @@ function showSaveWarning(message) {
 // Saves are queued so an older save can never overwrite a newer one
 let saveChain = Promise.resolve();
 
+/** Enqueue a progress snapshot POST to `save-progress.php` on the serialized save chain. */
 function sendProgressToServer(payload) {
   saveChain = saveChain.then(async () => {
     try {
@@ -951,6 +974,7 @@ function sendProgressToServer(payload) {
   });
 }
 
+/** Post pre/post assessment percentage scores to `save-assessment.php` on completion. */
 // Saves the pre/post result (as percentages, like the Results screen) into the assessment_results table
 function saveAssessmentResult() {
   if (!USE_SERVER || !AppState.currentUser) return;
@@ -971,10 +995,12 @@ function saveAssessmentResult() {
   });
 }
 
+/** Notify `logout.php` to destroy the server session after pending saves finish. */
 function serverLogout() {
   saveChain = saveChain.then(() => fetch(API_BASE + 'logout.php', { method: 'POST', credentials: 'same-origin' }).catch(() => {}));
 }
 
+/** Snapshot current score, mission progress, and assessment flags and persist to MySQL or LocalStorage. */
 function saveUserProgress() {
   if (!AppState.currentUser) return;
 
@@ -1011,6 +1037,7 @@ function saveUserProgress() {
 // ── Remember which screen the player is on, so a refresh puts them back ──
 const NAV_KEY = 'phishquest_nav';
 
+/** Store the active screen and mission/scenario indices in sessionStorage for refresh recovery. */
 function saveNavState(screenId) {
   try {
     if (screenId === 'login' || !AppState.currentUser) {
@@ -1077,6 +1104,7 @@ function resumeNavState(nav) {
   }
 }
 
+/** Switch the active `.screen`, persist navigation state, and trigger screen-specific updates. */
 // Screen Navigation
 function showScreen(screenId) {
   document.querySelectorAll('.screen').forEach(screen => {
@@ -1105,6 +1133,7 @@ function showScreen(screenId) {
 
 // Auth Tab Switching - moved to js/auth.js
 
+/** Update agent badge number, current rank label, and tier icon in the hub and gameplay UI. */
 // Update Agent Information
 function updateAgentInfo() {
   if (!AppState.currentUser) return;
@@ -1131,6 +1160,7 @@ function updateAgentInfo() {
 const RANK_NAMES = ['NOVICE HUNTER', 'JUNIOR AGENT', 'SKILLED OPERATIVE', 'SENIOR AGENT', 'MASTER HUNTER'];
 const RANK_MINS  = [0, 75, 135, 195, 255];
 
+/** Return the 0-based rank tier index for a given point total, and helper lookup functions. */
 function rankIndex(score) {
   let idx = 0;
   RANK_MINS.forEach((min, i) => { if (score >= min) idx = i; });
@@ -1141,6 +1171,7 @@ function getRank(score) {
   return RANK_NAMES[rankIndex(score)];
 }
 
+/** Return current rank, next rank, points remaining, and percentage progress within the current tier. */
 function getRankInfo(score) {
   const i = rankIndex(score);
   const next = RANK_NAMES[i + 1] || null;
@@ -1217,11 +1248,13 @@ function syncRankPopupData() {
   });
 }
 
+/** Open the Rank Ladder modal popup after syncing its latest rank data. */
 function showRankPopup() {
   syncRankPopupData();
   document.getElementById('rank-popup').style.display = 'flex';
 }
 
+/** Close the Rank Ladder modal popup. */
 function hideRankPopup() {
   document.getElementById('rank-popup').style.display = 'none';
 }
@@ -1253,6 +1286,7 @@ function initRankSeen() {
   if (AppState.currentUser && readRankSeen() === null) writeRankSeen(rankIndex(AppState.score));
 }
 
+/** Check whether the player's current rank exceeds the last celebrated rank and trigger the Rank-Up popup. */
 function checkRankUp() {
   if (!AppState.currentUser || rankUpShowing) return;
   const cur = rankIndex(AppState.score);
@@ -1261,6 +1295,7 @@ function checkRankUp() {
   if (cur > seen) showRankUpPopup(seen, cur);
 }
 
+/** Animate and display the Rank-Up celebration modal with old-to-new rank transition and fanfare SFX. */
 function showRankUpPopup(oldIdx, newIdx) {
   const pop = document.getElementById('rankup-popup');
   if (!pop) return;
@@ -1300,12 +1335,14 @@ function getRankScore(rankName) {
   return i >= 0 ? RANK_MINS[i] : 0;
 }
 
+/** Reset the pre-assessment index to question 0 and render the first question. */
 // Pre-Assessment
 function initializePreAssessment() {
   AppState.preAssessmentIndex = 0;
   showPreAssessmentQuestion();
 }
 
+/** Render the current pre-assessment scenario visual, prompt, progress bar, and options. */
 function showPreAssessmentQuestion() {
   const question = AssessmentQuestions[AppState.preAssessmentIndex];
   const total = AssessmentQuestions.length;
@@ -1347,6 +1384,7 @@ function selectPreAssessmentOption(index, element) {
   AppState.selectedOption = index;
 }
 
+/** Record the selected pre-assessment answer and advance, or finish and route to Tutorial/Hub. */
 function nextPreAssessment() {
   if (AppState.selectedOption === null) {
     showEmptySubmit({ tag: 'ASSESSMENT', title: 'No answer selected', text: 'Pick one answer before you continue.', button: 'Back to question', count: false });
@@ -1372,6 +1410,7 @@ function nextPreAssessment() {
   }
 }
 
+/** Compute per-mission scenario scores, accuracy, and recoverable points for the Mission Hub cards. */
 // ── Per-mission score summary (best score of each scenario, out of 10) ──
 function missionScoreSummary(missionId) {
   const prog = AppState.missionProgress[missionId];
@@ -1414,6 +1453,7 @@ function replayScenario(missionId, index) {
   showMissionScenario();
 }
 
+/** Render all Mission Hub stats, completion segments, mission cards, unlock states, and Next-Up banner. */
 // Mission Hub
 function updateMissionHub() {
   updateAgentInfo();
@@ -1630,6 +1670,7 @@ function setHubTab(tab) {
   }
 }
 
+/** Launch or replay a mission, resuming at the next unplayed scenario (or 0 when replaying). */
 function startMission(missionId) {
   AppState.currentMission = missionId;
   AppState.streak = 0;
@@ -1647,6 +1688,7 @@ function startMission(missionId) {
   showMissionScenario();
 }
 
+/** Populate the Mission Gameplay screen and invoke the type-specific scenario renderer. */
 function showMissionScenario() {
   stopChatReveal();
   const mission = Missions[AppState.currentMission];
@@ -1720,6 +1762,7 @@ function showLinkPeek(container, el) {
   if (bar) bar.innerHTML = '<span>Link goes to:</span> ' + el.dataset.link;
 }
 
+/** Attach delegated click and hover handlers for `.hs` hotspots and touch-friendly link previews. */
 function bindHotspotClicks(container) {
   if (container._hsBound) return;
   container._hsBound = true;
@@ -1750,6 +1793,7 @@ function bindHotspotClicks(container) {
   });
 }
 
+/** Toggle selection state of a hotspot indicator and update the SELECTED counter and SFX. */
 function toggleHotspot(id, el) {
   const i = AppState.selectedIndicators.indexOf(id);
   if (i > -1) AppState.selectedIndicators.splice(i, 1);
@@ -1763,6 +1807,7 @@ function toggleHotspot(id, el) {
   }
 }
 
+/** Format a URL with the registrable domain bolded to teach domain-reading skills. */
 // Shows the registrable domain in bold, the way modern browsers do
 function urlHtml(raw, defaultScheme) {
   let s = String(raw).trim(), scheme = '';
@@ -1794,6 +1839,7 @@ const BRAND_INFO = {
   ebay: { title: "eBay – Sign in", color: "#e53238" }
 };
 
+/** Render an interactive inbox email scenario with tappable sender, subject, body, attachment, and CTA hotspots. */
 /* ---------------- EMAIL ---------------- */
 function renderEmailScenario(scenario, container) {
   const e = scenario.email;
@@ -1834,6 +1880,7 @@ function renderEmailScenario(scenario, container) {
   container.appendChild(wrap);
 }
 
+/** Render a list of clickable URL cards for Link Hunter scenarios. */
 /* ---------------- LINKS ---------------- */
 function renderLinksScenario(scenario, container) {
   if (scenario.context) {
@@ -1864,6 +1911,7 @@ function renderLinksScenario(scenario, container) {
   container.appendChild(list);
 }
 
+/** Build the simulated browser tab bar and address bar (shared by Website, Pop-up, and Wi-Fi portals). */
 /* ---------------- BROWSER (shared by website, pop-up and Wi-Fi portal) ---------------- */
 function browserChrome(scenario, c) {
   const H = id => (scenario.hotspots[id] ? ` hs" data-hs="${id}` : '');
@@ -1902,6 +1950,7 @@ function buildSiteHtml(scenario, c) {
     </div>`;
 }
 
+/** Render a simulated cloned login/checkout website scenario. */
 function renderWebsiteScenario(scenario, container) {
   const wrap = document.createElement('div');
   wrap.className = 'sv-win mx-site';
@@ -1909,6 +1958,7 @@ function renderWebsiteScenario(scenario, container) {
   container.appendChild(wrap);
 }
 
+/** Render a webpage overlay with a simulated pop-up (promo, virus alert, modal login, or permission prompt). */
 /* ---------------- POP-UP ---------------- */
 function renderPopupScenario(scenario, container) {
   const c = scenario.content, p = c.popup;
@@ -1965,6 +2015,7 @@ function wifiBars(n) {
     heights.map((h, i) => `<rect x="${i * 5}" y="${16 - h}" width="3.5" height="${h}" rx="1" fill="${i < n ? '#202124' : '#d0d5dd'}"/>`).join('') + '</svg>';
 }
 
+/** Render an evil-twin Wi-Fi network list on a simulated phone screen and/or a captive portal login page. */
 function renderWifiScenario(scenario, container) {
   const H = id => (scenario.hotspots[id] ? ` hs" data-hs="${id}` : '');
   if (scenario.context) {
@@ -1997,6 +2048,7 @@ function renderWifiScenario(scenario, container) {
   }
 }
 
+/** Render a simulated messaging thread and sequentially reveal messages with typing indicators. */
 /* ---------------- CHAT ---------------- */
 function renderChatScenario(scenario, container) {
   const contact = scenario.contact || { name: 'Unknown', status: '', color: '#6b7280' };
@@ -2106,6 +2158,7 @@ document.addEventListener('click', e => {
   if (e.target.id === 'empty-submit') closeEmptySubmit(); // click on the dark background
 });
 
+/** Grade the player's selected hotspots, keep best-of-attempts score, save progress, and show feedback. */
 function submitMissionFindings() {
   if (AppState.selectedIndicators.length === 0) {
     showEmptySubmit();
@@ -2172,6 +2225,7 @@ function submitMissionFindings() {
   }, 500);
 }
 
+/** Mark hotspots as `.correct`/`.incorrect`, lock interactions, and label link verdicts. */
 function applyVisualFeedback(scenario, correctIndicators) {
   finishChatReveal();
   document.querySelectorAll('#mission-content .hs').forEach(el => {
@@ -2228,6 +2282,7 @@ function getIndicatorName(indicator, scenario) {
   return indicator;
 }
 
+/** Populate and open the Immediate Feedback screen showing grade, points earned, streak, and per-item reasons. */
 function showFeedback(points, found, total, incorrect, scenario) {
   const grade = document.getElementById('feedback-grade');
   const streakEl = document.getElementById('feedback-streak');
@@ -2312,6 +2367,7 @@ function nextScenario() {
   showMissionScenario();
 }
 
+/** Mark the active mission completed, save progress, and display the Mission Debrief summary screen. */
 function completeMission() {
   AppState.missionProgress[AppState.currentMission].completed = true;
   saveUserProgress();
@@ -2402,6 +2458,7 @@ function selectPostAssessmentOption(index, element) {
   AppState.selectedOption = index;
 }
 
+/** Score the current post-assessment answer and advance or finalize into `saveAssessmentResult()` and Results. */
 function nextPostAssessment() {
   if (AppState.selectedOption === null) {
     showEmptySubmit({ tag: 'ASSESSMENT', title: 'No answer selected', text: 'Pick one answer before you continue.', button: 'Back to question', count: false });
@@ -2426,6 +2483,7 @@ function nextPostAssessment() {
   }
 }
 
+/** Compute pre vs. post assessment percentages and improvement delta and open the Results screen. */
 function showResults() {
   const prePercent = Math.round((AppState.preAssessmentScore / AssessmentQuestions.length) * 100);
   const postPercent = Math.round((AppState.postAssessmentScore / AssessmentQuestions.length) * 100);
@@ -2444,6 +2502,7 @@ function showResults() {
 const reportLogo = new Image();
 reportLogo.src = 'logo.png?v=2';
 
+/** Generate and download a formatted A4 PDF training report using jsPDF. */
 function downloadReport() {
   if (!window.jspdf) {
     alert('The PDF tool did not load. Check your internet connection and refresh the page.');
@@ -2530,6 +2589,7 @@ function downloadReport() {
   doc.save('phishquest-report-' + user.username + '.pdf');
 }
 
+/** Query `session.php` on page load to restore an active user session and resume their last screen. */
 // Restore the logged-in user after a refresh
 async function restoreSession() {
   if (USE_SERVER) {
@@ -2547,6 +2607,7 @@ async function restoreSession() {
   showScreen('login');
 }
 
+/** Periodically ping `session.php` while a user is logged in to prevent idle session expiration. */
 // Keeps the login alive while the player is busy in a mission (the game only talks to the
 // server when it saves, so a long scenario could otherwise let the session run out)
 async function keepSessionAlive() {

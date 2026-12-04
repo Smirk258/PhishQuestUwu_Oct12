@@ -1,3 +1,10 @@
+/**
+ * File: tutorial.js
+ * Feature: Onboarding Briefing & Interactive 8-Step How-To-Play Tutorial
+ * Purpose: Controls the Pre-Assessment Briefing screen (`window.PreBrief`) and the
+ *          8-step visual walkthrough (`window.Tutorial`) covering gameplay mechanics,
+ *          all 6 mission types with annotated mock-ups, and the rank ladder.
+ */
 /* PhishQuest onboarding
    - PreBrief : the screen shown before the pre-assessment (why it exists, what it is and is not)
    - Tutorial : the 8-step "how to play" walkthrough, shown once after the pre-assessment
@@ -10,12 +17,15 @@
 'use strict';
 
 /* ================= Pre-assessment briefing ================= */
+// PreBrief introduces why the 5-question baseline assessment is taken before training.
 const PreBrief = {
+  /** Display the pre-assessment briefing screen and move keyboard focus to the start button. */
   show() {
     showScreen('pre-brief');
     const btn = document.getElementById('pb-start-btn');
     if (btn) btn.focus({ preventScroll: true });
   },
+  /** Transition from the briefing screen into question 1 of the pre-assessment. */
   begin() {
     showScreen('pre-assessment');
     if (typeof initializePreAssessment === 'function') initializePreAssessment();
@@ -25,20 +35,24 @@ const PreBrief = {
 /* ================= Tutorial ================= */
 
 // ---- "seen" bookkeeping ----
+/** Build the per-user localStorage key used to track whether the tutorial was already completed. */
 function seenKey() {
   return AppState.currentUser ? 'pq_tutorial_seen_' + AppState.currentUser.username : null;
 }
+/** Return true if the current user has already seen or skipped the tutorial on this browser. */
 function readSeen() {
   const k = seenKey();
   if (!k) return true;               // nobody logged in: never show
   try { return localStorage.getItem(k) === '1'; } catch (e) { return false; }
 }
+/** Persist the tutorial-seen flag in localStorage for the current user. */
 function markSeen() {
   const k = seenKey();
   if (!k) return;
   try { localStorage.setItem(k, '1'); } catch (e) { /* storage blocked: tutorial may show again, nothing breaks */ }
 }
 // Players who were already playing before this feature existed should not be interrupted.
+/** Check whether the current user already has gameplay history (skip auto-tutorial for returning players). */
 function hasPlayed() {
   const u = AppState.currentUser;
   if (!u) return false;
@@ -57,6 +71,7 @@ const win = (inner, style, cls) => '<div class="sv-win ' + (cls ? cls + ' ' : ''
 const bullet = n => '<span class="ob-bullet">' + (n || icon('flag')) + '</span>';
 
 // ---- the mock-ups ----
+// Annotated UI preview builders rendered on the right-hand stage for each tutorial slide.
 const MOCK = {
   intro() {
     return win(
@@ -200,6 +215,7 @@ const MISSION_STEPS = [
     ] }
 ];
 
+/** Assemble the 8-step tutorial deck (intro + 6 mission breakdowns + rank summary). */
 function buildSteps() {
   const steps = [];
 
@@ -264,6 +280,7 @@ let replay = false;
 
 const $ = id => document.getElementById(id);
 
+/** Render the active tutorial step, progress segments, navigation buttons, and transition animation. */
 function render() {
   const s = steps[idx];
   const total = steps.length;
@@ -287,6 +304,7 @@ function render() {
   card.classList.add('swap');
 }
 
+/** Open the tutorial screen from step 1 (`opts.replay` toggles replay button labels). */
 function open(opts) {
   replay = !!(opts && opts.replay);
   steps = buildSteps();
@@ -297,20 +315,25 @@ function open(opts) {
   $('tut-next').focus({ preventScroll: true });
 }
 
+/** Mark the tutorial as seen and return the user to the Mission Hub. */
 function finish() {
   markSeen();
   showScreen('mission-hub');
 }
 
+/** Advance to the next tutorial step, or finish when on the final slide. */
 function next() { if (idx < steps.length - 1) { idx++; render(); } else finish(); }
+/** Return to the previous tutorial step. */
 function back() { if (idx > 0) { idx--; render(); } }
 
+/** Return true when the current user has not seen the tutorial and has no prior progress. */
 function pending() {
   if (readSeen()) return false;
   if (hasPlayed()) { markSeen(); return false; }
   return true;
 }
 
+/** Bind click and arrow-key navigation handlers for the tutorial screen. */
 function init() {
   const nextBtn = $('tut-next'), backBtn = $('tut-back'), skipBtn = $('tut-skip');
   if (!nextBtn) return;

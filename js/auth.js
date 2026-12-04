@@ -1,6 +1,17 @@
+/**
+ * File: js/auth.js
+ * Feature: User Authentication, Session Bootstrap, Input Validation & Password Recovery
+ * Purpose: Handles login, registration, logout confirmation, password visibility
+ *          toggles, real-time input filtering, session routing after sign-in, and the
+ *          two-step forgot-password flow (via PHP endpoints + Google Apps Script).
+ */
 // Authentication Module for PhishQuest
 // Works with login.php, register.php, save-progress.php and logout.php when USE_SERVER is true (see app.js).
 
+/**
+ * Hydrate AppState for the signed-in user and route them to Pre-Brief/Pre-Assessment,
+ * Tutorial, or the Mission Hub depending on onboarding completion.
+ */
 // Sets up the game state for a logged-in user (same for server accounts and local accounts)
 function startSession(user) {
   const A = window.AppState;
@@ -38,6 +49,7 @@ function startSession(user) {
   }
 }
 
+/** Disable or re-enable the primary submit button inside an auth form during async requests. */
 function setBusy(formId, busy) {
   const btn = document.querySelector('#' + formId + ' .auth-btn');
   if (btn) btn.disabled = busy;
@@ -47,6 +59,7 @@ function setBusy(formId, busy) {
 
 // Login errors: a wrong Student ID shows under the Student ID field, a wrong password under the password field.
 // Anything else (server down, etc.) uses the general red message under the button.
+/** Clear all login field-level and form-level error indicators and messages. */
 function clearLoginErrors() {
   ['login-error', 'login-username-error', 'login-password-error'].forEach(id => {
     const el = document.getElementById(id);
@@ -59,6 +72,7 @@ function clearLoginErrors() {
   });
 }
 
+/** Display an inline validation error under a specific login field (`username` or `password`). */
 function setLoginFieldError(field, message) {
   const input = document.getElementById('login-' + field);
   const err = document.getElementById('login-' + field + '-error');
@@ -69,6 +83,7 @@ function setLoginFieldError(field, message) {
 }
 
 // The red message goes away as soon as the player starts fixing that field
+/** Attach input listeners to clear field-level login errors as soon as the user edits the field. */
 function initLoginErrorClearing() {
   [['login-username', 'login-username-error'], ['login-password', 'login-password-error']].forEach(([inputId, errId]) => {
     const input = document.getElementById(inputId);
@@ -81,6 +96,7 @@ function initLoginErrorClearing() {
   });
 }
 
+/** Validate and submit login credentials against `login.php` (or LocalStorage fallback). */
 async function handleLogin() {
   const username = document.getElementById('login-username').value.trim();
   const password = document.getElementById('login-password').value;
@@ -122,6 +138,7 @@ async function handleLogin() {
   else startSession(account);
 }
 
+/** Validate registration fields and create a new agent account via `register.php` (or LocalStorage). */
 async function handleRegister() {
   const firstname = document.getElementById('register-firstname').value.trim();
   const lastname = document.getElementById('register-lastname').value.trim();
@@ -201,6 +218,7 @@ async function handleRegister() {
   startSession(newUser);
 }
 
+/** Save progress, clear server/client session state, reset all auth inputs, and return to Login. */
 function handleLogout() {
   if (typeof saveUserProgress === 'function') {
     saveUserProgress();
@@ -238,6 +256,7 @@ function handleLogout() {
 }
 
 // Initialize Auth Tab Switching
+/** Wire click handlers on Login/Register tabs to swap active panels and clear error messages. */
 function initAuthTabs() {
   document.querySelectorAll('.auth-tab').forEach(tab => {
     tab.addEventListener('click', () => {
@@ -256,23 +275,27 @@ function initAuthTabs() {
 }
 
 // ---------- Logout confirmation ----------
+/** Open the logout confirmation modal dialog (or log out immediately if modal is absent). */
 function confirmLogout() {
   const box = document.getElementById('logout-confirm');
   if (box) box.classList.add('open');
   else handleLogout();
 }
 
+/** Close the logout confirmation modal dialog without logging out. */
 function closeLogoutConfirm() {
   const box = document.getElementById('logout-confirm');
   if (box) box.classList.remove('open');
 }
 
+/** Confirm logout from the modal dialog and trigger handleLogout(). */
 function confirmLogoutYes() {
   closeLogoutConfirm();
   handleLogout();
 }
 
 // ---------- Show / hide password (eye button) ----------
+/** Toggle a password input between masked and plain text and swap the eye SVG icon. */
 function togglePassword(inputId, btn) {
   const input = document.getElementById(inputId);
   if (!input) return;
@@ -284,6 +307,7 @@ function togglePassword(inputId, btn) {
   if (use) use.setAttribute('href', show ? '#i-eye' : '#i-eye-off');
 }
 
+/** Reset all password visibility buttons back to masked state (used on logout/tab reset). */
 function resetPasswordToggles() {
   document.querySelectorAll('.pw-toggle').forEach(btn => {
     const input = btn.parentElement.querySelector('input');
@@ -298,6 +322,7 @@ function resetPasswordToggles() {
 // Names: letters only (plus space, hyphen, apostrophe, period). Student ID: digits only.
 const NAME_PATTERN = /^[\p{L}][\p{L}\s'.-]*$/u;
 
+/** Strip disallowed characters from an input in real time and reveal its helper hint if needed. */
 function filterInput(id, badChars) {
   const el = document.getElementById(id);
   if (!el) return;
@@ -311,6 +336,7 @@ function filterInput(id, badChars) {
   });
 }
 
+/** Attach live input filters, Escape-to-close modal listener, and Enter-to-submit keyboard shortcuts. */
 function initRegisterInputRules() {
   filterInput('register-firstname', /[^\p{L}\s'.-]/gu);
   filterInput('register-lastname', /[^\p{L}\s'.-]/gu);
@@ -339,6 +365,7 @@ function initRegisterInputRules() {
 // ---------- Forgot password ----------
 let forgotEmail = '';
 
+/** Switch the auth card to Step 1 of the password-recovery flow. */
 function showForgot() {
   document.querySelectorAll('.auth-tab').forEach(t => t.classList.remove('active'));
   document.querySelectorAll('.auth-form').forEach(f => f.classList.remove('active'));
@@ -351,6 +378,7 @@ function showForgot() {
   document.getElementById('forgot-email').focus();
 }
 
+/** Return from password recovery back to the Login tab and optionally display a status notice. */
 function backToLogin(message) {
   const tabs = document.querySelector('.auth-tabs');
   if (tabs) tabs.style.display = '';
@@ -367,6 +395,7 @@ function backToLogin(message) {
   if (notice) notice.textContent = (typeof message === 'string') ? message : '';
 }
 
+/** Send a JSON POST request to the external Google Apps Script mail web app (`window.MAIL_SCRIPT_URL`). */
 async function callMailScript(payload) {
   const url = window.MAIL_SCRIPT_URL;
   if (!url || url.indexOf('https://script.google.com/') !== 0) {
@@ -380,6 +409,7 @@ async function callMailScript(payload) {
   return await res.json();
 }
 
+/** Request a signed reset ticket from `forgot-password.php` and trigger the 6-digit email code. */
 async function handleForgotRequest(isResend) {
   const errorElement = document.getElementById('forgot-error');
   errorElement.textContent = '';
@@ -430,6 +460,7 @@ async function handleForgotRequest(isResend) {
   btn.disabled = false;
 }
 
+/** Verify the 6-digit email code via the mail script and submit the new password to `reset-password.php`. */
 async function handleResetPassword() {
   const errorElement = document.getElementById('forgot-error');
   errorElement.textContent = '';
