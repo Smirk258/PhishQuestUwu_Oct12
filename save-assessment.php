@@ -1,20 +1,9 @@
 <?php
-/**
- * File: save-assessment.php
- * Feature: Pre/Post Assessment Analytics Persistence
- * Purpose: Stores the logged-in participant's pre-assessment percentage,
- *          post-assessment percentage, and computed improvement score into the
- *          `assessment_results` table once the post-assessment is completed.
- */
-
 session_start();
 require_once __DIR__ . "/db.php";
 
 header("Content-Type: application/json; charset=utf-8");
 
-/**
- * Send a JSON response with the given HTTP status code and stop execution.
- */
 function respond($status, $data) {
     http_response_code($status);
     echo json_encode($data);
@@ -35,7 +24,6 @@ if (!is_array($data)) {
     respond(400, ["success" => false, "message" => "Invalid request."]);
 }
 
-// Clamp percentage scores to 0..100 and compute the pre-to-post improvement delta.
 $userId = (int) $_SESSION["user_id"];
 $pre  = max(0, min(100, (int) ($data["preAssessmentPercent"] ?? 0)));
 $post = max(0, min(100, (int) ($data["postAssessmentPercent"] ?? 0)));

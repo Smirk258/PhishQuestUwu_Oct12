@@ -1,33 +1,20 @@
 <?php
-/**
- * File: session.php
- * Feature: Session Restoration & Keep-Alive
- * Purpose: Checks the active PHP session on page load (restoreSession) and during
- *          periodic keep-alive pings (keepSessionAlive), returning the logged-in
- *          user's profile and saved mission/assessment progress as JSON.
- */
-
 session_start();
 require_once __DIR__ . "/db.php";
 
 header("Content-Type: application/json; charset=utf-8");
 
-/**
- * Send a JSON response with the given HTTP status code and terminate execution.
- */
 function respond($status, $data) {
     http_response_code($status);
     echo json_encode($data);
     exit;
 }
 
-// Return success:false (HTTP 200) when no user session is active so the frontend falls back to login.
 if (!isset($_SESSION["user_id"])) {
     respond(200, ["success" => false, "message" => "Not logged in."]);
 }
 
 try {
-    // Fetch user account fields together with their saved training and assessment progress.
     $stmt = $pdo->prepare(
         "SELECT
             u.id, u.username, u.first_name, u.last_name,
@@ -44,14 +31,12 @@ try {
     $stmt->execute([(int)$_SESSION["user_id"]]);
     $row = $stmt->fetch();
 
-    // If the user record no longer exists, clear the stale session cookie/state.
     if (!$row) {
         $_SESSION = [];
         session_destroy();
         respond(200, ["success" => false, "message" => "Not logged in."]);
     }
 
-    // Decode stored JSON mission progress, falling back to an empty array if malformed or empty.
     $missionProgress = json_decode($row["mission_progress"] ?: "{}", true);
     if (!is_array($missionProgress)) {
         $missionProgress = [];

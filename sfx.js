@@ -1,10 +1,3 @@
-/**
- * File: sfx.js
- * Feature: Synthesized Web Audio Sound Effects (SFX)
- * Purpose: Generates lightweight UI and gameplay sound effects using the Web Audio API
- *          (no external audio files), persists mute state in localStorage (`pq_sound`),
- *          and automatically attaches click audio feedback to interactive controls.
- */
 /* PhishQuest sound effects: small synthesized sounds, no audio files needed.
    Each kind of interaction has its own sound:
      tap     any normal button            select  tapping a red flag (on / off)
@@ -19,7 +12,6 @@
   var enabled = true;
   try { enabled = localStorage.getItem('pq_sound') !== 'off'; } catch (e) {}
 
-  /** Build a stereo decaying noise impulse response buffer for subtle room reverb. */
   function makeImpulse(c, secs, decay) {
     var len = Math.floor(c.sampleRate * secs);
     var buf = c.createBuffer(2, len, c.sampleRate);
@@ -30,7 +22,6 @@
     return buf;
   }
 
-  /** Lazily initialize and resume the shared AudioContext, compressor, reverb, and noise buffer. */
   function audio() {
     if (!ctx) {
       var AC = window.AudioContext || window.webkitAudioContext;
@@ -54,7 +45,6 @@
     return ctx;
   }
 
-  /** Route an audio node to both the dry master bus and wet reverb bus. */
   function out(node) { node.connect(master); node.connect(wet); }
 
   // A single note with a quick attack and smooth fade (optionally gliding to f2)
@@ -99,7 +89,6 @@
     s.start(t, 0, dur + 0.05);
   }
 
-  // Public SFX API exposed on window.SFX for gameplay, onboarding, and UI feedback.
   var SFX = {
     // normal buttons: a soft bubble pop
     tap: function () { tone(330, 0, 0.09, 0.09, 'sine', 640); },
@@ -145,12 +134,10 @@
     good: function () { bell(784, 0, 0.07); bell(988, 0.09, 0.07); bell(1175, 0.18, 0.07); },
     ok: function () { bell(659, 0, 0.06); bell(523, 0.12, 0.05); },
     miss: function () { tone(260, 0, 0.24, 0.1, 'sine', 150); tone(195, 0.02, 0.26, 0.06, 'triangle', 110); },
-    /** Play the appropriate result cue ('perfect', 'good', 'ok', or 'miss'). */
     result: function (kind) {
       if (SFX[kind] && (kind === 'perfect' || kind === 'good' || kind === 'ok' || kind === 'miss')) SFX[kind]();
       else SFX.miss();
     },
-    /** Enable or disable sound effects and save the preference in localStorage. */
     setEnabled: function (on) {
       enabled = !!on;
       try { localStorage.setItem('pq_sound', enabled ? 'on' : 'off'); } catch (e) {}
@@ -160,7 +147,6 @@
 
   // Pick the right sound for a clicked control
   var CLICKABLE = '.btn, .nav-item, .mission-action-btn, .auth-btn, .auth-tab, .agent-badge-btn, .rank-close-btn, .side-brand, .pw-toggle';
-  /** Map a clicked DOM element to its SFX method name based on class or onclick handler. */
   function kindFor(el) {
     var oc = el.getAttribute('onclick') || '';
     if (el.matches('.rank-close-btn') || oc.indexOf('hideRankPopup') > -1) return 'close';
@@ -175,7 +161,6 @@
     return 'tap';
   }
 
-  // Global capture-phase click listener so buttons play audio without inline sound calls.
   document.addEventListener('click', function (e) {
     var el = e.target.closest && e.target.closest(CLICKABLE);
     if (!el || el.disabled || el.getAttribute('aria-disabled') === 'true') return;

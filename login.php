@@ -1,20 +1,9 @@
 <?php
-/**
- * File: login.php
- * Feature: User Authentication (Login)
- * Purpose: Validates Student ID and password credentials submitted via POST JSON,
- *          verifies the bcrypt/password_hash digest, starts an authenticated PHP
- *          session, and returns the player's profile and saved progress.
- */
-
 session_start();
 require_once __DIR__ . "/db.php";
 
 header("Content-Type: application/json; charset=utf-8");
 
-/**
- * Send a JSON response with the given HTTP status code and stop execution.
- */
 function respond($status, $data) {
     http_response_code($status);
     echo json_encode($data);
@@ -35,7 +24,6 @@ if ($username === "" || !is_string($password) || $password === "") {
 }
 
 try {
-    // Look up user credentials and join their saved progress row in one query.
     $stmt = $pdo->prepare(
         "SELECT
             u.id, u.username, u.first_name, u.last_name,
@@ -70,7 +58,6 @@ try {
         ]);
     }
 
-    // Regenerate session ID on login to prevent session fixation attacks.
     session_regenerate_id(true);
     $_SESSION["user_id"] = (int)$row["id"];
 

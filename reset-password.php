@@ -1,20 +1,9 @@
 <?php
-/**
- * File: reset-password.php
- * Feature: Password Recovery (Step 2 — Token Verification & Password Update)
- * Purpose: Verifies the HMAC-signed reset token returned by the mail script after
- *          6-digit code verification, prevents token replay via `password_resets`,
- *          hashes the new password, and updates the user's record in a transaction.
- */
-
 require_once __DIR__ . "/db.php";
 require_once __DIR__ . "/mail-config.php";
 
 header("Content-Type: application/json; charset=utf-8");
 
-/**
- * Send a JSON response with the given HTTP status code and stop execution.
- */
 function respond($status, $data) {
     http_response_code($status);
     echo json_encode($data);
@@ -40,7 +29,6 @@ if (!is_string($password) || strlen($password) < 8 || strlen($password) > 72) {
 
 $invalid = ["success" => false, "message" => "This reset link has expired. Send a new code and try again."];
 
-// Token format is "<unix_expiry>.<hmac_sha256_signature>".
 $parts = explode(".", $token);
 if (count($parts) !== 2 || !ctype_digit($parts[0])) {
     respond(400, $invalid);
@@ -48,7 +36,6 @@ if (count($parts) !== 2 || !ctype_digit($parts[0])) {
 $exp = (int)$parts[0];
 $sig = $parts[1];
 
-// Reject expired tokens or signatures that do not match RESET_SECRET in constant time.
 if ($exp < time() || !hash_equals(hash_hmac("sha256", "reset|$email|$exp", RESET_SECRET), $sig)) {
     respond(400, $invalid);
 }
@@ -71,7 +58,6 @@ try {
         respond(400, $invalid);
     }
 
-    // Atomically update the user's password and mark the reset token as consumed.
     $pdo->beginTransaction();
     $pdo->prepare("UPDATE users SET password = ? WHERE id = ?")
         ->execute([password_hash($password, PASSWORD_DEFAULT), $userId]);

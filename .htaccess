@@ -1,9 +1,3 @@
-# File: .htaccess
-# Feature: Apache Server Routing & File Security
-# Purpose: Rewrites legacy /orgbudgethub/ paths to the app root, disables directory
-#          browsing, and blocks public HTTP access to sensitive files and dotfiles.
-
-# Rewrite legacy subdirectory paths to the site root
 RewriteEngine On
 RewriteRule ^orgbudgethub/(.*)$ /$1 [L]
 

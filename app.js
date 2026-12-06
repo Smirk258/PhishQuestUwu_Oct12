@@ -1,14 +1,3 @@
-/**
- * File: app.js
- * Feature: Core PhishQuest Application Engine
- * Purpose: Manages global application state (`AppState`), all 6 missions and 30
- *          scenario datasets (`Missions`), pre/post assessments (`AssessmentQuestions`
- *          and SVG/HTML visual builders), server API persistence (`save-progress.php`,
- *          `save-assessment.php`, `session.php`), screen routing, rank ladder &
- *          rank-up celebration popups, Mission Hub rendering, interactive scenario
- *          renderers (email, links, website, chat, popup, wifi), scoring/feedback,
- *          PDF report export (`jsPDF`), and session keep-alive.
- */
 // ── Server settings ───────────────────────────────────────────
 // true  = accounts and progress are saved in MySQL through the PHP files.
 //         Open the game from http://localhost/phishquest/ (XAMPP: Apache + MySQL running).
@@ -16,9 +5,7 @@
 const USE_SERVER = true;
 const API_BASE = '';   // the PHP files sit in the same folder as index.html
 
-/** Map a rank display name to its numeric tier (1–5) for badge styling and icons. */
 const RANK_TIERS={'NOVICE HUNTER':1,'JUNIOR AGENT':2,'SKILLED OPERATIVE':3,'SENIOR AGENT':4,'MASTER HUNTER':5};function rankTier(n){return RANK_TIERS[n]||1;}
-/** Return an inline SVG `<use>` icon element referencing a symbol defined in index.html. */
 function icon(n,c){return '<svg class="ic'+(c?' '+c:'')+'" aria-hidden="true"><use href="#i-'+n+'"/></svg>';}
 // Application State (shared with auth.js)
 const AppState = {
@@ -704,11 +691,6 @@ const Missions = {
 
 };
 
-/**
- * Normalize raw scenario definitions at startup: turns Wi-Fi networks into hotspots,
- * extracts `explanations` (phishing flags) and `safeNotes` (legitimate parts), and
- * computes each scenario's total indicator count.
- */
 // Work out how many real indicators each scenario has and prepare the feedback text.
 (function normalizeMissions() {
   Object.values(Missions).forEach(m => m.scenarios.forEach(sc => {
@@ -743,52 +725,193 @@ const POINTS_PER_SCENARIO = 10;
 const MAX_SCORE = TOTAL_SCENARIOS * POINTS_PER_SCENARIO;
 
 // Assessment Questions
-const AssessmentQuestions = [
+// Pre- and post-assessment use DIFFERENT questions on the same 5 phishing skills,
+// so the improvement score measures learning, not memorising answers.
+// In the lists below the FIRST option is always the correct one. prepareQuestions()
+// shuffles the options once (same order every time) and works out the `correct` index.
+const PreAssessmentBank = [
   {
     visual: 'email-school',
     scenario: "You receive an email saying your school account will be deactivated within 24 hours. It contains a link asking you to verify your account.",
-    question: "What indicators suggest this may be phishing?",
-    options: ["Urgency", "Suspicious link", "Request for account verification", "All of the above"],
-    correct: 3
+    question: "What is the most reliable way to tell whether this email is fake?",
+    options: [
+      "Compare the sender's domain and the link's destination with the school's official site",
+      "Check whether the email has spelling or grammar mistakes, since real schools proofread",
+      "Check whether the email shows the school's logo, colors and the IT team's names",
+      "Ask classmates if they got the same email, since scams are usually sent to everyone"
+    ]
   },
   {
     visual: 'chat-it',
     scenario: "A message from 'IT Support' asks for your password to fix an account issue.",
-    question: "What should you do?",
-    options: ["Provide the password immediately", "Ignore the message", "Report to official IT support", "Share with a colleague"],
-    correct: 2
+    question: "What is the best response?",
+    options: [
+      "Do not reply; contact IT through its official channel and report the chat",
+      "Reply and ask for their employee ID number before you send anything to them",
+      "Send only the first half of the password so they can confirm it is yours",
+      "Send the password now, then change it again as soon as they finish helping"
+    ]
   },
   {
-    visual: 'usb-drop',
-    scenario: "You find a USB drive in the parking lot labeled 'Employee Salaries'.",
-    question: "What is the safest action?",
-    options: ["Plug it in to see contents", "Give it to security/IT", "Take it home", "Format it and use it"],
-    correct: 1
+    visual: 'sms-parcel',
+    scenario: "You get this text message even though you are not expecting any parcel.",
+    question: "What is the safest next step?",
+    options: [
+      "Ignore the link and check the courier's official app for parcels under your name",
+      "Open the link in a private browser tab so the page cannot track or harm you",
+      "Pay the PHP 29 fee, since it is such a small amount of money to risk",
+      "Reply STOP so the sender removes your number from their list for good"
+    ]
   },
   {
-    visual: 'email-bank',
-    scenario: "An email claims to be from your bank asking you to click a link to verify a transaction.",
-    question: "What should you do?",
-    options: ["Click the link immediately", "Call the bank using official number", "Reply with your account details", "Forward to friends"],
-    correct: 1
+    visual: 'web-fakelogin',
+    scenario: "You open a sign-in page that looks exactly like your student email login. The address bar shows a padlock and https.",
+    question: "What does the padlock tell you about this page?",
+    options: [
+      "Only that the connection is encrypted; the site itself can still be fake",
+      "That Student Mail has checked and approved this page as its own website",
+      "That it is safe to type your password because the site is protected",
+      "That the page cannot be a phishing page because it uses https"
+    ]
   },
   {
-    visual: 'popup-scam',
-    scenario: "A pop-up says your computer is infected and you need to call a number for help.",
-    question: "What is this likely to be?",
-    options: ["Legitimate security alert", "Tech support scam", "Windows update", "Antivirus notification"],
-    correct: 1
+    visual: 'email-invoice',
+    scenario: "An email from an unknown 'supplier' includes an attachment named Invoice_2026.pdf.exe.",
+    question: "What does the file name tell you?",
+    options: [
+      "It is really an .exe program made to look like a PDF document",
+      "The .pdf part proves it is a safe document that is fine to open now",
+      "A genuine PDF invoice would be much larger than this 412 KB file size",
+      "File extensions do not matter when the sender's name looks familiar to you"
+    ]
   }
 ];
+
+const PostAssessmentBank = [
+  {
+    visual: 'email-portal',
+    scenario: "An email says your student portal password expires today and asks you to click a button to keep it.",
+    question: "What is the best way to handle this email?",
+    options: [
+      "Type the portal's address yourself and look for any notice after logging in",
+      "Click the button, but enter your password only if the page shows a padlock",
+      "Reply to the sender and ask them whether the email is genuine or not",
+      "Click the button and log in with a new password you have never used before"
+    ]
+  },
+  {
+    visual: 'chat-otp',
+    scenario: "Someone claiming to be from the school registrar messages you: \"We sent a 6-digit code to your phone. Please send it to confirm your enrollment.\"",
+    question: "What should you do?",
+    options: [
+      "Never share the code, since it is meant only for you, and report the chat",
+      "Share the code only after they correctly confirm your student number",
+      "Share the code if their profile photo shows the school's official logo",
+      "Share the code now, then change your password straight afterwards"
+    ]
+  },
+  {
+    visual: 'sms-promo',
+    scenario: "You receive this text from a number you do not know. It does not ask for any password.",
+    question: "Why is it still a red flag?",
+    options: [
+      "A shortened link hides where it leads, and a surprise prize is a common lure",
+      "It would be safe if the link started with https instead of being shortened",
+      "Companies never run promos through text messages, so all of them are fake",
+      "It is only dangerous if you reply to the sender or call the number"
+    ]
+  },
+  {
+    visual: '',
+    scenario: "You want to log in to your school's portal. The real domain is school.edu.ph.",
+    question: "Which address is the safest one to use?",
+    options: [
+      "https://portal.school.edu.ph",
+      "https://school.edu.ph.portal-login.com",
+      "https://school-edu.ph/verify",
+      "http://school.edu.ph@portal-help.net"
+    ]
+  },
+  {
+    visual: 'email-zip',
+    scenario: "An unexpected email from 'HR' has a ZIP file named Payslip_Update.zip. You do not remember asking for it.",
+    question: "What is the best action?",
+    options: [
+      "Do not open it; confirm with HR using a contact you know and report the email",
+      "Scan it with antivirus and open it if the scan finds nothing suspicious",
+      "Open it on your phone rather than your computer, where it is less risky",
+      "Reply to the sender and ask whether the attachment is safe to open now"
+    ]
+  }
+];
+
+// Shuffle the options once with a fixed seed and find where the correct answer ended up
+function prepareQuestions(bank, seed) {
+  return bank.map((q, qi) => {
+    const rand = (function (a) { return function () { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; })(seed + qi * 101);
+    const opts = q.options.slice();
+    for (let i = opts.length - 1; i > 0; i--) {
+      const j = Math.floor(rand() * (i + 1));
+      [opts[i], opts[j]] = [opts[j], opts[i]];
+    }
+    return { visual: q.visual, scenario: q.scenario, question: q.question, options: opts, correct: opts.indexOf(q.options[0]) };
+  });
+}
+
+const PreAssessmentQuestions = prepareQuestions(PreAssessmentBank, 7);
+const PostAssessmentQuestions = prepareQuestions(PostAssessmentBank, 43);
 
 
 // ---------- Assessment scenario visuals (realistic mock-ups) ----------
 const SV_CREST = '<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M12 2.5 20.5 5.7v5.8c0 5-3.4 8.7-8.5 10-5.1-1.3-8.5-5-8.5-10V5.7Z" fill="currentColor"/><path d="m8.2 12.1 2.7 2.7 5-5.4" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 
-/** Build the HTML/SVG visual mock-up displayed beside each pre/post assessment question. */
+// Decorative QR-style pattern for the poster mock-up (not a real, scannable code)
+function svQR() {
+  const n = 21, cell = 8, size = n * cell;
+  let seed = 7;
+  const rnd = () => { seed = (seed * 1103515245 + 12345) & 0x7fffffff; return seed / 0x7fffffff; };
+  const finder = (x, y) => (x < 7 && y < 7) || (x > n - 8 && y < 7) || (x < 7 && y > n - 8);
+  let rects = '';
+  for (let y = 0; y < n; y++) {
+    for (let x = 0; x < n; x++) {
+      if (finder(x, y)) continue;
+      if (rnd() > 0.52) rects += '<rect x="' + x * cell + '" y="' + y * cell + '" width="' + cell + '" height="' + cell + '"/>';
+    }
+  }
+  const eye = (x, y) => '<rect x="' + x * cell + '" y="' + y * cell + '" width="' + 7 * cell + '" height="' + 7 * cell + '"/>' +
+    '<rect x="' + (x + 1) * cell + '" y="' + (y + 1) * cell + '" width="' + 5 * cell + '" height="' + 5 * cell + '" fill="#fff"/>' +
+    '<rect x="' + (x + 2) * cell + '" y="' + (y + 2) * cell + '" width="' + 3 * cell + '" height="' + 3 * cell + '"/>';
+  return '<svg viewBox="0 0 ' + size + ' ' + size + '" class="sv-qr" role="img" aria-label="QR code on a poster" fill="#111">' +
+    '<rect width="' + size + '" height="' + size + '" fill="#fff"/>' + rects + eye(0, 0) + eye(n - 7, 0) + eye(0, n - 7) + '</svg>';
+}
+
 function buildAssessmentVisual(type) {
   const bar = (title) => '<div class="sv-bar"><span class="sv-dots"><i></i><i></i><i></i></span><span class="sv-bar-title">' + title + '</span></div>';
   const pill = (t) => '<div class="sv-pill">' + t + '</div>';
+  const mail = (o) => pill(o.pill) +
+    '<div class="sv-win">' + bar('Inbox') +
+    '<div class="sv-mail-head">' +
+      '<div class="sv-subject">' + o.subject + '</div>' +
+      '<div class="sv-sender"><div class="sv-avatar" style="background:' + o.color + '">' + o.letter + '</div>' +
+      '<div><div class="sv-name">' + o.from + ' <span class="sv-addr">&lt;' + o.addr + '&gt;</span></div>' +
+      '<div class="sv-sub">to me &middot; ' + o.time + '</div></div></div>' +
+    '</div>' +
+    '<div class="sv-mail-body">' + o.body +
+      (o.cta ? '<span class="sv-cta" style="background:' + o.color + '">' + o.cta + '</span>' : '') +
+      (o.attach ? '<div class="sv-attach"><span class="sv-attach-ic">&#128206;</span><div><b>' + o.attach + '</b><div class="sv-sub">' + o.attachSize + '</div></div></div>' : '') +
+    '</div>' +
+    (o.link ? '<div class="sv-status"><span>Link goes to:</span> ' + o.link + '</div>' : '') +
+    '</div>';
+  const sms = (o) => pill('TEXT MESSAGE') +
+    '<div class="sv-win sv-chat">' +
+    '<div class="sv-chat-head"><div class="sv-avatar" style="background:#6b7280">?</div>' +
+      '<div><div class="sv-name">' + o.number + '</div><div class="sv-sub">Unknown sender</div></div></div>' +
+    '<div class="sv-chat-body">' +
+      '<div class="sv-notice">Today ' + o.time + '</div>' +
+      o.msgs.map(m => '<div class="sv-msg">' + m + '</div>').join('') +
+    '</div>' +
+    '<div class="sv-input"><span>Text message</span><b class="sv-send">&#10148;</b></div>' +
+    '</div>';
   switch (type) {
     case 'email-school':
       return pill('EMAIL &middot; INBOX') +
@@ -888,11 +1011,83 @@ function buildAssessmentVisual(type) {
           '</div>' +
         '</div>' +
         '</div>';
+    case 'email-portal':
+      return mail({ pill: 'EMAIL &middot; INBOX', subject: 'Your portal password expires today', from: 'Student Portal Team', addr: 'support@school-portal-update.com', color: '#7a3db8', letter: 'S', time: '6:55 AM',
+        body: '<div class="sv-brandline" style="color:#7a3db8">' + SV_CREST + ' STUDENT PORTAL</div><p>Dear Student,</p><p>Your portal password <b>expires today</b>. If you do not act now, you will lose access to your grades and enrollment.</p>',
+        cta: 'Keep My Password', link: 'http://school-portal-update.com/keep?u=2291' });
+
+    case 'chat-otp':
+      return pill('DIRECT MESSAGE') +
+        '<div class="sv-win sv-chat">' +
+        '<div class="sv-chat-head"><div class="sv-avatar" style="background:#6b7280">R</div>' +
+          '<div><div class="sv-name">Registrar Office</div><div class="sv-sub">Message request</div></div></div>' +
+        '<div class="sv-chat-body">' +
+          '<div class="sv-notice">This person is not in your contacts</div>' +
+          '<div class="sv-msg">Good day! This is the Registrar Office.</div>' +
+          '<div class="sv-msg">We just sent a 6-digit code to your phone.</div>' +
+          '<div class="sv-msg">Please send it here to confirm your enrollment. Thank you!</div>' +
+          '<div class="sv-time">10:32 AM</div>' +
+        '</div>' +
+        '<div class="sv-input"><span>Type a message&hellip;</span><b class="sv-send">&#10148;</b></div>' +
+        '</div>';
+
+    case 'email-wallet':
+      return mail({ pill: 'EMAIL &middot; E-WALLET ALERT', subject: 'Your wallet has been limited - confirm your identity', from: 'PayLink Support', addr: 'help@paylink-verify.net', color: '#0a7ea4', letter: 'P', time: '11:20 AM',
+        body: '<div class="sv-brandline" style="color:#0a7ea4">' + SV_CREST + ' PAYLINK WALLET</div><p>We found unusual sign-ins on your wallet, so it has been <b>limited</b>.</p><p>Confirm your identity within 12 hours to restore your balance.</p>',
+        cta: 'Confirm Identity', link: 'http://paylink-verify.net/restore' });
+
+    case 'email-invoice':
+      return mail({ pill: 'EMAIL &middot; INBOX', subject: 'Unpaid invoice - please review today', from: 'Accounts Dept', addr: 'billing@supply-docs-center.com', color: '#c26a00', letter: 'A', time: '3:12 PM',
+        body: '<p>Hello,</p><p>Please see the attached invoice for your recent order and settle it as soon as possible.</p>',
+        attach: 'Invoice_2026.pdf.exe', attachSize: '412 KB' });
+
+    case 'email-dean':
+      return mail({ pill: 'EMAIL &middot; INBOX', subject: 'Quick favor - are you available?', from: 'Dean Ramirez', addr: 'dean.ramirez.office@gmail.com', color: '#444b5a', letter: 'D', time: '1:47 PM',
+        body: '<p>Hi,</p><p>I am in a meeting and cannot take calls. I need you to buy <b>5 gift cards (PHP 1,000 each)</b> for a school event and send me the codes.</p><p>Please keep this between us. I will pay you back today.</p><p class="sv-sub">Sent from my phone</p>' });
+
+    case 'email-zip':
+      return mail({ pill: 'EMAIL &middot; INBOX', subject: 'Payslip update - open immediately', from: 'HR Department', addr: 'hr-payroll@staff-notice.org', color: '#1a7f5a', letter: 'H', time: '8:03 AM',
+        body: '<p>Good morning,</p><p>Your payslip has been updated. Open the attached file to view the changes.</p>',
+        attach: 'Payslip_Update.zip', attachSize: '1.3 MB' });
+
+    case 'sms-parcel':
+      return sms({ number: '+63 917 555 0183', time: '3:21 PM', msgs: [
+        'SwiftParcel: Your package is on hold because of an unpaid fee.',
+        'Pay PHP 29 now to avoid return: <span class="sv-link">http://swiftparcel-redeliver.top/pay</span>' ] });
+
+    case 'sms-promo':
+      return sms({ number: '+63 936 555 0142', time: '9:08 AM', msgs: [
+        'CONGRATULATIONS! You won PHP 50,000 in our mobile promo!',
+        'Claim your prize today: <span class="sv-link">bit.ly/claim-50k-now</span>' ] });
+
+    case 'web-fakelogin':
+      return pill('WEB PAGE') +
+        '<div class="sv-win sv-browser">' +
+        '<div class="sv-tabs"><span class="sv-tab">Student Mail - Sign in</span></div>' +
+        '<div class="sv-urlbar"><span class="sv-lock">&#128274;</span><span class="sv-url">https://studentmail.com.secure-login.xyz/signin</span></div>' +
+        '<div class="sv-login">' +
+          '<div class="sv-login-card">' +
+            '<div class="sv-login-title">' + SV_CREST + ' Student Mail</div>' +
+            '<div class="sv-login-sub">Sign in to continue</div>' +
+            '<div class="sv-field">Email or username</div>' +
+            '<div class="sv-field">Password</div>' +
+            '<span class="sv-cta" style="background:#1a4fc4">Sign in</span>' +
+          '</div>' +
+        '</div>' +
+        '</div>';
+
+    case 'qr-poster':
+      return pill('HALLWAY POSTER') +
+        '<div class="sv-poster">' +
+          '<div class="sv-poster-top">FREE LOAD PROMO!</div>' +
+          '<div class="sv-poster-sub">Scan to log in and claim your prize</div>' +
+          svQR() +
+          '<div class="sv-poster-foot">Today only &middot; Limited slots</div>' +
+        '</div>';
   }
   return '';
 }
 
-/** Render a mock-up visual for the given assessment scenario type into `containerId`. */
 function renderAssessmentVisual(containerId, type) {
   const el = document.getElementById(containerId);
   if (!el) return;
@@ -904,7 +1099,6 @@ function renderAssessmentVisual(containerId, type) {
 // handleLogin(), handleRegister(), handleLogout() are now in auth.js
 
 // Save User Progress (used by application logic)
-/** Ensure every mission 1..MISSION_COUNT exists with a normalized `{ completed, scenarios }` structure. */
 // Keeps every mission 1..MISSION_COUNT present, whatever the server sent back
 function normalizeProgress(mp) {
   const out = {};
@@ -940,7 +1134,6 @@ function serverProblemMessage(result, file) {
   return 'Server error. Check that MySQL is running and the "phishquest" database exists.';
 }
 
-/** Display a temporary floating banner when saving progress to the server fails. */
 function showSaveWarning(message) {
   let el = document.getElementById('save-warning');
   if (!el) {
@@ -958,7 +1151,6 @@ function showSaveWarning(message) {
 // Saves are queued so an older save can never overwrite a newer one
 let saveChain = Promise.resolve();
 
-/** Enqueue a progress snapshot POST to `save-progress.php` on the serialized save chain. */
 function sendProgressToServer(payload) {
   saveChain = saveChain.then(async () => {
     try {
@@ -974,11 +1166,10 @@ function sendProgressToServer(payload) {
   });
 }
 
-/** Post pre/post assessment percentage scores to `save-assessment.php` on completion. */
 // Saves the pre/post result (as percentages, like the Results screen) into the assessment_results table
 function saveAssessmentResult() {
   if (!USE_SERVER || !AppState.currentUser) return;
-  const total = AssessmentQuestions.length;
+  const total = PreAssessmentQuestions.length;
   const payload = {
     preAssessmentPercent: Math.round((AppState.preAssessmentScore / total) * 100),
     postAssessmentPercent: Math.round((AppState.postAssessmentScore / total) * 100)
@@ -995,12 +1186,10 @@ function saveAssessmentResult() {
   });
 }
 
-/** Notify `logout.php` to destroy the server session after pending saves finish. */
 function serverLogout() {
   saveChain = saveChain.then(() => fetch(API_BASE + 'logout.php', { method: 'POST', credentials: 'same-origin' }).catch(() => {}));
 }
 
-/** Snapshot current score, mission progress, and assessment flags and persist to MySQL or LocalStorage. */
 function saveUserProgress() {
   if (!AppState.currentUser) return;
 
@@ -1037,7 +1226,6 @@ function saveUserProgress() {
 // ── Remember which screen the player is on, so a refresh puts them back ──
 const NAV_KEY = 'phishquest_nav';
 
-/** Store the active screen and mission/scenario indices in sessionStorage for refresh recovery. */
 function saveNavState(screenId) {
   try {
     if (screenId === 'login' || !AppState.currentUser) {
@@ -1104,7 +1292,6 @@ function resumeNavState(nav) {
   }
 }
 
-/** Switch the active `.screen`, persist navigation state, and trigger screen-specific updates. */
 // Screen Navigation
 function showScreen(screenId) {
   document.querySelectorAll('.screen').forEach(screen => {
@@ -1133,7 +1320,6 @@ function showScreen(screenId) {
 
 // Auth Tab Switching - moved to js/auth.js
 
-/** Update agent badge number, current rank label, and tier icon in the hub and gameplay UI. */
 // Update Agent Information
 function updateAgentInfo() {
   if (!AppState.currentUser) return;
@@ -1160,7 +1346,6 @@ function updateAgentInfo() {
 const RANK_NAMES = ['NOVICE HUNTER', 'JUNIOR AGENT', 'SKILLED OPERATIVE', 'SENIOR AGENT', 'MASTER HUNTER'];
 const RANK_MINS  = [0, 75, 135, 195, 255];
 
-/** Return the 0-based rank tier index for a given point total, and helper lookup functions. */
 function rankIndex(score) {
   let idx = 0;
   RANK_MINS.forEach((min, i) => { if (score >= min) idx = i; });
@@ -1171,7 +1356,6 @@ function getRank(score) {
   return RANK_NAMES[rankIndex(score)];
 }
 
-/** Return current rank, next rank, points remaining, and percentage progress within the current tier. */
 function getRankInfo(score) {
   const i = rankIndex(score);
   const next = RANK_NAMES[i + 1] || null;
@@ -1248,13 +1432,11 @@ function syncRankPopupData() {
   });
 }
 
-/** Open the Rank Ladder modal popup after syncing its latest rank data. */
 function showRankPopup() {
   syncRankPopupData();
   document.getElementById('rank-popup').style.display = 'flex';
 }
 
-/** Close the Rank Ladder modal popup. */
 function hideRankPopup() {
   document.getElementById('rank-popup').style.display = 'none';
 }
@@ -1286,7 +1468,6 @@ function initRankSeen() {
   if (AppState.currentUser && readRankSeen() === null) writeRankSeen(rankIndex(AppState.score));
 }
 
-/** Check whether the player's current rank exceeds the last celebrated rank and trigger the Rank-Up popup. */
 function checkRankUp() {
   if (!AppState.currentUser || rankUpShowing) return;
   const cur = rankIndex(AppState.score);
@@ -1295,7 +1476,6 @@ function checkRankUp() {
   if (cur > seen) showRankUpPopup(seen, cur);
 }
 
-/** Animate and display the Rank-Up celebration modal with old-to-new rank transition and fanfare SFX. */
 function showRankUpPopup(oldIdx, newIdx) {
   const pop = document.getElementById('rankup-popup');
   if (!pop) return;
@@ -1335,17 +1515,15 @@ function getRankScore(rankName) {
   return i >= 0 ? RANK_MINS[i] : 0;
 }
 
-/** Reset the pre-assessment index to question 0 and render the first question. */
 // Pre-Assessment
 function initializePreAssessment() {
   AppState.preAssessmentIndex = 0;
   showPreAssessmentQuestion();
 }
 
-/** Render the current pre-assessment scenario visual, prompt, progress bar, and options. */
 function showPreAssessmentQuestion() {
-  const question = AssessmentQuestions[AppState.preAssessmentIndex];
-  const total = AssessmentQuestions.length;
+  const question = PreAssessmentQuestions[AppState.preAssessmentIndex];
+  const total = PreAssessmentQuestions.length;
 
   document.getElementById('pre-assessment-label').textContent = `PRE-ASSESSMENT - QUESTION ${AppState.preAssessmentIndex + 1}/${total}`;
   document.getElementById('pre-assessment-scenario').textContent = question.scenario;
@@ -1384,21 +1562,20 @@ function selectPreAssessmentOption(index, element) {
   AppState.selectedOption = index;
 }
 
-/** Record the selected pre-assessment answer and advance, or finish and route to Tutorial/Hub. */
 function nextPreAssessment() {
   if (AppState.selectedOption === null) {
     showEmptySubmit({ tag: 'ASSESSMENT', title: 'No answer selected', text: 'Pick one answer before you continue.', button: 'Back to question', count: false });
     return;
   }
   
-  const question = AssessmentQuestions[AppState.preAssessmentIndex];
+  const question = PreAssessmentQuestions[AppState.preAssessmentIndex];
   if (AppState.selectedOption === question.correct) {
     AppState.preAssessmentScore++;
   }
   
   AppState.preAssessmentIndex++;
   
-  if (AppState.preAssessmentIndex < AssessmentQuestions.length) {
+  if (AppState.preAssessmentIndex < PreAssessmentQuestions.length) {
     showPreAssessmentQuestion();
   } else {
     // Pre-assessment complete, mark as completed and save
@@ -1410,7 +1587,6 @@ function nextPreAssessment() {
   }
 }
 
-/** Compute per-mission scenario scores, accuracy, and recoverable points for the Mission Hub cards. */
 // ── Per-mission score summary (best score of each scenario, out of 10) ──
 function missionScoreSummary(missionId) {
   const prog = AppState.missionProgress[missionId];
@@ -1453,7 +1629,6 @@ function replayScenario(missionId, index) {
   showMissionScenario();
 }
 
-/** Render all Mission Hub stats, completion segments, mission cards, unlock states, and Next-Up banner. */
 // Mission Hub
 function updateMissionHub() {
   updateAgentInfo();
@@ -1670,7 +1845,6 @@ function setHubTab(tab) {
   }
 }
 
-/** Launch or replay a mission, resuming at the next unplayed scenario (or 0 when replaying). */
 function startMission(missionId) {
   AppState.currentMission = missionId;
   AppState.streak = 0;
@@ -1688,7 +1862,6 @@ function startMission(missionId) {
   showMissionScenario();
 }
 
-/** Populate the Mission Gameplay screen and invoke the type-specific scenario renderer. */
 function showMissionScenario() {
   stopChatReveal();
   const mission = Missions[AppState.currentMission];
@@ -1762,7 +1935,6 @@ function showLinkPeek(container, el) {
   if (bar) bar.innerHTML = '<span>Link goes to:</span> ' + el.dataset.link;
 }
 
-/** Attach delegated click and hover handlers for `.hs` hotspots and touch-friendly link previews. */
 function bindHotspotClicks(container) {
   if (container._hsBound) return;
   container._hsBound = true;
@@ -1793,7 +1965,6 @@ function bindHotspotClicks(container) {
   });
 }
 
-/** Toggle selection state of a hotspot indicator and update the SELECTED counter and SFX. */
 function toggleHotspot(id, el) {
   const i = AppState.selectedIndicators.indexOf(id);
   if (i > -1) AppState.selectedIndicators.splice(i, 1);
@@ -1807,7 +1978,6 @@ function toggleHotspot(id, el) {
   }
 }
 
-/** Format a URL with the registrable domain bolded to teach domain-reading skills. */
 // Shows the registrable domain in bold, the way modern browsers do
 function urlHtml(raw, defaultScheme) {
   let s = String(raw).trim(), scheme = '';
@@ -1839,7 +2009,6 @@ const BRAND_INFO = {
   ebay: { title: "eBay – Sign in", color: "#e53238" }
 };
 
-/** Render an interactive inbox email scenario with tappable sender, subject, body, attachment, and CTA hotspots. */
 /* ---------------- EMAIL ---------------- */
 function renderEmailScenario(scenario, container) {
   const e = scenario.email;
@@ -1880,7 +2049,6 @@ function renderEmailScenario(scenario, container) {
   container.appendChild(wrap);
 }
 
-/** Render a list of clickable URL cards for Link Hunter scenarios. */
 /* ---------------- LINKS ---------------- */
 function renderLinksScenario(scenario, container) {
   if (scenario.context) {
@@ -1911,7 +2079,6 @@ function renderLinksScenario(scenario, container) {
   container.appendChild(list);
 }
 
-/** Build the simulated browser tab bar and address bar (shared by Website, Pop-up, and Wi-Fi portals). */
 /* ---------------- BROWSER (shared by website, pop-up and Wi-Fi portal) ---------------- */
 function browserChrome(scenario, c) {
   const H = id => (scenario.hotspots[id] ? ` hs" data-hs="${id}` : '');
@@ -1950,7 +2117,6 @@ function buildSiteHtml(scenario, c) {
     </div>`;
 }
 
-/** Render a simulated cloned login/checkout website scenario. */
 function renderWebsiteScenario(scenario, container) {
   const wrap = document.createElement('div');
   wrap.className = 'sv-win mx-site';
@@ -1958,7 +2124,6 @@ function renderWebsiteScenario(scenario, container) {
   container.appendChild(wrap);
 }
 
-/** Render a webpage overlay with a simulated pop-up (promo, virus alert, modal login, or permission prompt). */
 /* ---------------- POP-UP ---------------- */
 function renderPopupScenario(scenario, container) {
   const c = scenario.content, p = c.popup;
@@ -2015,7 +2180,6 @@ function wifiBars(n) {
     heights.map((h, i) => `<rect x="${i * 5}" y="${16 - h}" width="3.5" height="${h}" rx="1" fill="${i < n ? '#202124' : '#d0d5dd'}"/>`).join('') + '</svg>';
 }
 
-/** Render an evil-twin Wi-Fi network list on a simulated phone screen and/or a captive portal login page. */
 function renderWifiScenario(scenario, container) {
   const H = id => (scenario.hotspots[id] ? ` hs" data-hs="${id}` : '');
   if (scenario.context) {
@@ -2048,7 +2212,6 @@ function renderWifiScenario(scenario, container) {
   }
 }
 
-/** Render a simulated messaging thread and sequentially reveal messages with typing indicators. */
 /* ---------------- CHAT ---------------- */
 function renderChatScenario(scenario, container) {
   const contact = scenario.contact || { name: 'Unknown', status: '', color: '#6b7280' };
@@ -2158,7 +2321,6 @@ document.addEventListener('click', e => {
   if (e.target.id === 'empty-submit') closeEmptySubmit(); // click on the dark background
 });
 
-/** Grade the player's selected hotspots, keep best-of-attempts score, save progress, and show feedback. */
 function submitMissionFindings() {
   if (AppState.selectedIndicators.length === 0) {
     showEmptySubmit();
@@ -2225,7 +2387,6 @@ function submitMissionFindings() {
   }, 500);
 }
 
-/** Mark hotspots as `.correct`/`.incorrect`, lock interactions, and label link verdicts. */
 function applyVisualFeedback(scenario, correctIndicators) {
   finishChatReveal();
   document.querySelectorAll('#mission-content .hs').forEach(el => {
@@ -2282,7 +2443,6 @@ function getIndicatorName(indicator, scenario) {
   return indicator;
 }
 
-/** Populate and open the Immediate Feedback screen showing grade, points earned, streak, and per-item reasons. */
 function showFeedback(points, found, total, incorrect, scenario) {
   const grade = document.getElementById('feedback-grade');
   const streakEl = document.getElementById('feedback-streak');
@@ -2367,7 +2527,6 @@ function nextScenario() {
   showMissionScenario();
 }
 
-/** Mark the active mission completed, save progress, and display the Mission Debrief summary screen. */
 function completeMission() {
   AppState.missionProgress[AppState.currentMission].completed = true;
   saveUserProgress();
@@ -2418,8 +2577,8 @@ function checkIfAllMissionsComplete() {
 }
 
 function showPostAssessmentQuestion() {
-  const question = AssessmentQuestions[AppState.postAssessmentIndex];
-  const total = AssessmentQuestions.length;
+  const question = PostAssessmentQuestions[AppState.postAssessmentIndex];
+  const total = PostAssessmentQuestions.length;
 
   document.getElementById('post-assessment-label').textContent = `POST-ASSESSMENT - QUESTION ${AppState.postAssessmentIndex + 1}/${total}`;
   document.getElementById('post-assessment-scenario').textContent = question.scenario;
@@ -2458,21 +2617,20 @@ function selectPostAssessmentOption(index, element) {
   AppState.selectedOption = index;
 }
 
-/** Score the current post-assessment answer and advance or finalize into `saveAssessmentResult()` and Results. */
 function nextPostAssessment() {
   if (AppState.selectedOption === null) {
     showEmptySubmit({ tag: 'ASSESSMENT', title: 'No answer selected', text: 'Pick one answer before you continue.', button: 'Back to question', count: false });
     return;
   }
   
-  const question = AssessmentQuestions[AppState.postAssessmentIndex];
+  const question = PostAssessmentQuestions[AppState.postAssessmentIndex];
   if (AppState.selectedOption === question.correct) {
     AppState.postAssessmentScore++;
   }
   
   AppState.postAssessmentIndex++;
   
-  if (AppState.postAssessmentIndex < AssessmentQuestions.length) {
+  if (AppState.postAssessmentIndex < PostAssessmentQuestions.length) {
     showPostAssessmentQuestion();
   } else {
     // Post-assessment complete, mark as completed and show results
@@ -2483,10 +2641,9 @@ function nextPostAssessment() {
   }
 }
 
-/** Compute pre vs. post assessment percentages and improvement delta and open the Results screen. */
 function showResults() {
-  const prePercent = Math.round((AppState.preAssessmentScore / AssessmentQuestions.length) * 100);
-  const postPercent = Math.round((AppState.postAssessmentScore / AssessmentQuestions.length) * 100);
+  const prePercent = Math.round((AppState.preAssessmentScore / PreAssessmentQuestions.length) * 100);
+  const postPercent = Math.round((AppState.postAssessmentScore / PreAssessmentQuestions.length) * 100);
   const improvement = postPercent - prePercent;
   
   document.getElementById('results-title').innerHTML = `Your awareness went up ${improvement} points ` + icon('trend','ic-inline');
@@ -2502,7 +2659,6 @@ function showResults() {
 const reportLogo = new Image();
 reportLogo.src = 'logo.png?v=2';
 
-/** Generate and download a formatted A4 PDF training report using jsPDF. */
 function downloadReport() {
   if (!window.jspdf) {
     alert('The PDF tool did not load. Check your internet connection and refresh the page.');
@@ -2510,8 +2666,8 @@ function downloadReport() {
   }
 
   const user = AppState.currentUser;
-  const prePercent = Math.round((AppState.preAssessmentScore / AssessmentQuestions.length) * 100);
-  const postPercent = Math.round((AppState.postAssessmentScore / AssessmentQuestions.length) * 100);
+  const prePercent = Math.round((AppState.preAssessmentScore / PreAssessmentQuestions.length) * 100);
+  const postPercent = Math.round((AppState.postAssessmentScore / PreAssessmentQuestions.length) * 100);
   const improvement = postPercent - prePercent;
 
   const doc = new window.jspdf.jsPDF({ unit: 'mm', format: 'a4' });
@@ -2589,7 +2745,6 @@ function downloadReport() {
   doc.save('phishquest-report-' + user.username + '.pdf');
 }
 
-/** Query `session.php` on page load to restore an active user session and resume their last screen. */
 // Restore the logged-in user after a refresh
 async function restoreSession() {
   if (USE_SERVER) {
@@ -2607,7 +2762,6 @@ async function restoreSession() {
   showScreen('login');
 }
 
-/** Periodically ping `session.php` while a user is logged in to prevent idle session expiration. */
 // Keeps the login alive while the player is busy in a mission (the game only talks to the
 // server when it saves, so a long scenario could otherwise let the session run out)
 async function keepSessionAlive() {

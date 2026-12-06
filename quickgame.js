@@ -1,17 +1,8 @@
-/**
- * File: quickgame.js
- * Feature: Quick Game Mode (Endless Procedural Practice)
- * Purpose: Unlocks once a player earns a perfect 10/10 on all 30 mission scenarios.
- *          Procedurally generates non-repeating phishing & safe scenarios across all
- *          6 categories (email, links, website, chat, popup, wifi), grades picks
- *          including "Nothing suspicious" safe rounds, and displays inline explanations.
- */
 /* PhishQuest Quick Game: endless practice, no points.
    Unlocks when all 30 mission scenarios have a perfect 10/10. */
 (function () {
 'use strict';
 
-// Randomization helpers for scenario generation and shuffling.
 const rand = n => Math.floor(Math.random() * n);
 const pick = a => a[rand(a.length)];
 const chance = p => Math.random() < p;
@@ -35,7 +26,6 @@ const ORGS = [
 ];
 const PEOPLE = ['Andrea', 'Paolo', 'Bianca', 'Joshua', 'Kyla', 'Miguel', 'Trisha', 'Nathan', 'Camille', 'Rafael', 'Jasmine', 'Carlo', 'Angelica', 'Vince'];
 
-/** Generate a deceptive lookalike hostname (extra words, subdomain spoofing, typosquat, TLD swap, or homoglyph). */
 function fakeDomain(o) {
   const w = o.word;
   const doubled = (() => { const i = 1 + rand(w.length - 2); return w.slice(0, i) + w[i] + w.slice(i); })();
@@ -69,7 +59,6 @@ function chooseFlags(strong, extra) {
 }
 
 /* ---------- 1. Email ---------- */
-/** Generate a randomized email phishing (or safe) scenario with sender, link, ask, and subject hotspots. */
 function genEmail() {
   const o = pick(ORGS), you = pick(PEOPLE);
   const f = chooseFlags(['from', 'link', 'ask'], ['subject', 'replyto']);
@@ -115,7 +104,6 @@ function genEmail() {
 }
 
 /* ---------- 2. Links ---------- */
-/** Generate a 4-link comparison round mixing official URLs and spoofed lookalike domains. */
 function genLinks() {
   const orgs = some(ORGS, 4);
   const safe = SAFE_ROUNDS && chance(0.2);
@@ -140,7 +128,6 @@ function genLinks() {
 }
 
 /* ---------- Shared sign-in page (website and Wi-Fi) ---------- */
-/** Generate a sign-in page scenario testing URL domain checks, HTTPS lock status, scare banners, and extra fields. */
 function genWebsite() {
   const o = pick(ORGS);
   const f = chooseFlags(['url', 'extra', 'lock'], ['banner']);
@@ -214,7 +201,6 @@ const CHATS = [
           ['Claim in 10 minutes or we pick another person.', 'PRESSURE', 'The deadline is there to rush you.']] }
 ];
 
-/** Generate a multi-turn social-engineering chat scenario mixing safe and manipulative prompts. */
 function genChat() {
   const c = pick(CHATS), safe = SAFE_ROUNDS && chance(0.25);
   const bads = safe ? [] : some(c.bad, 1 + rand(2));
@@ -232,7 +218,6 @@ function genChat() {
 }
 
 /* ---------- 5. Pop-up ---------- */
-/** Generate a browser pop-up scenario (harmless modal, fake prize, fake virus scare, overlay login, or notification trap). */
 function genPopup() {
   const o = pick(ORGS);
   const site = pick([
@@ -300,7 +285,6 @@ function genPopup() {
 const PLACES = [['Plaza Aurora', 'PlazaAurora'], ['Kape Silangan', 'KapeSilangan'], ['Northgate Terminal', 'NorthgateTerminal'], ['Sampaguita Hotel', 'Sampaguita'],
   ['Rizal Study Hub', 'RizalHub'], ['Bayview Food Park', 'Bayview'], ['Mapayapa Library', 'MapayapaLib'], ['Harbor Port Lounge', 'HarborPort'], ['Tanglaw Gym', 'TanglawGym']];
 
-/** Generate a public Wi-Fi list scenario containing a real venue SSID, unrelated routers, and spoofed evil twins. */
 function genWifi() {
   const [place, key] = pick(PLACES);
   const real = key + pick(['_Guest', '_WiFi', '_Public', '_Visitors']);
@@ -330,7 +314,6 @@ const TYPES = {
 let seen = [];
 try { seen = JSON.parse(localStorage.getItem('phishquest_qg_seen')) || []; } catch (e) { seen = []; }
 
-/** Compute a compact 32-bit hash signature of a generated scenario to detect duplicates. */
 function signature(s) {
   const t = JSON.stringify([s.type, s.email && [s.email.fromAddr, s.email.subject, s.email.body, s.email.button], s.content, s.networks])
     .replace(/"time":"[^"]*"/g, '');
@@ -340,7 +323,6 @@ function signature(s) {
 }
 
 let queue = [], lastType = '';
-/** Pick the next scenario type (balanced across all 6 types) and generate an unseen round. */
 function nextRound() {
   // every set of six has each type once, in random order
   if (!queue.length) { queue = shuffle(Object.keys(TYPES)); if (queue[0] === lastType) queue.push(queue.shift()); }
@@ -357,7 +339,6 @@ function nextRound() {
 const $ = id => document.getElementById(id);
 let current = null, answered = false, count = 0;
 
-/** Return true if every scenario across all missions has a perfect 10/10 score. */
 function isPerfect() {
   const mp = AppState.missionProgress;
   for (let i = 1; i <= MISSION_COUNT; i++) {
@@ -368,14 +349,12 @@ function isPerfect() {
   return true;
 }
 
-/** Count how many of the 30 scenarios currently have a perfect score. */
 function perfectCount() {
   let n = 0;
   for (let i = 1; i <= MISSION_COUNT; i++) n += AppState.missionProgress[i].scenarios.filter(s => s.score >= POINTS_PER_SCENARIO).length;
   return n;
 }
 
-/** Update the Quick Game unlock card on the Mission Hub (hidden until missions are cleared or perfected). */
 function updateHubCard() {
   const card = $('qg-card');
   if (!card) return;
@@ -392,7 +371,6 @@ function updateHubCard() {
   $('qg-card-btn').textContent = open ? 'Play now' : 'Locked';
 }
 
-/** Enter the Quick Game screen and launch Situation 1 (guarded by isPerfect()). */
 function start() {
   if (!isPerfect()) return;
   count = 0;
@@ -401,7 +379,6 @@ function start() {
   show();
 }
 
-/** Generate and render the next Quick Game situation using the shared scenario renderers from app.js. */
 function show() {
   stopChatReveal();
   current = nextRound();
@@ -427,7 +404,6 @@ function show() {
   box.scrollTop = 0;
 }
 
-/** Sync the SELECTED counter badge and disable "Nothing suspicious" whenever items are picked. */
 function updateCount() {
   const n = AppState.selectedIndicators.length;
   $('qg-selected').textContent = `SELECTED: ${n}`;
@@ -436,7 +412,6 @@ function updateCount() {
   if (safeBtn) safeBtn.disabled = n > 0;
 }
 
-/** Validate and submit the player's selected indicators for the current Quick Game round. */
 function check() {
   if (answered) return;
   if (document.querySelector('#qg-content .mx-msg-row.pending')) { finishChatReveal(); return; } // show all messages first
@@ -453,7 +428,6 @@ function check() {
 }
 
 // The player says the whole scenario is safe
-/** Submit an explicit "Nothing suspicious" answer for rounds with zero red flags. */
 function safe() {
   if (answered) return;
   if (document.querySelector('#qg-content .mx-msg-row.pending')) { finishChatReveal(); return; }
@@ -461,7 +435,6 @@ function safe() {
   grade([]);
 }
 
-/** Highlight correct/incorrect hotspots and append an inline breakdown of caught, missed, and safe items. */
 function grade(picked) {
   answered = true;
 
@@ -498,7 +471,6 @@ function grade(picked) {
   panel.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
 }
 
-/** Clean up Quick Game timers/DOM and return to the Mission Hub. */
 function exit() {
   stopChatReveal();
   $('qg-content').innerHTML = '';
