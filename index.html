@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Roboto:wght@400;500;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="css/auth.css?v=11">
-<link rel="stylesheet" href="styles.css?v=26">
+<link rel="stylesheet" href="styles.css?v=27">
 <link rel="stylesheet" href="css/onboarding.css?v=7">
 <style>
 /* ---------- Forgot password ---------- */
@@ -709,8 +709,24 @@
         </div>
         <div id="mission-content"></div>
         <div class="hint-row">
-          <button class="btn btn-violet" style="margin-right:auto;" onclick="showHint()"><svg class="ic" aria-hidden="true"><use href="#i-bulb"/></svg> Hint</button>
-          <p id="mission-hint" style="display:none; color:#C9BEEA;"></p>
+          <div class="hint-wrap">
+            <button type="button" class="hint-btn" id="hint-btn" onclick="showHint()" aria-haspopup="dialog" aria-expanded="false" aria-controls="hint-card">
+              <span class="hint-bulb"><svg class="ic" aria-hidden="true"><use href="#i-bulb"/></svg></span>
+              <span class="hint-btn-label">Hint</span>
+            </button>
+            <div class="hint-card" id="hint-card" role="dialog" aria-labelledby="hint-card-title" aria-hidden="true">
+              <div class="hint-card-head">
+                <span class="hint-card-icon"><svg class="ic" aria-hidden="true"><use href="#i-bulb"/></svg></span>
+                <div class="hint-card-heading">
+                  <span class="hint-card-tag">INVESTIGATOR TIP</span>
+                  <span class="hint-card-title" id="hint-card-title">Where to look</span>
+                </div>
+                <button type="button" class="hint-close" onclick="closeHint()" aria-label="Close hint"><svg class="ic" aria-hidden="true"><use href="#i-x"/></svg></button>
+              </div>
+              <p id="mission-hint" class="hint-card-text"></p>
+              <div class="hint-card-foot">A nudge, not the answer. You still have to spot it.</div>
+            </div>
+          </div>
           <button class="btn btn-coral" onclick="submitMissionFindings()">Submit findings</button>
         </div>
       </div>
@@ -834,40 +850,9 @@
     </div>
   </div>
 
-  <!-- RESULTS -->
+  <!-- RESULTS (filled in by showResults() from the player's real data) -->
   <div class="screen" id="results-screen">
-    <div class="card" style="max-width:840px; margin:0 auto; padding:36px;">
-      <div class="result-head">
-        <div class="eyebrow">TRAINING COMPLETE</div>
-        <h2 style="font-size:26px; margin:6px 0;" id="results-title">Your awareness went up 20 points <svg class="ic ic-inline" aria-hidden="true"><use href="#i-trend"/></svg></h2>
-      </div>
-      <div class="eyebrow" style="margin-top:20px;">ASSESSMENT GAINS</div>
-      <div class="gain-row" style="margin-top:14px;">
-        <div class="toprow">
-          <span>Pre-Assessment Score</span>
-          <span id="pre-score-display">60%</span>
-        </div>
-        <div class="gain-track">
-          <div class="gain-fill" id="pre-score-bar" style="width:60%;"></div>
-        </div>
-      </div>
-      <div class="gain-row">
-        <div class="toprow">
-          <span>Post-Assessment Score</span>
-          <span id="post-score-display">80%</span>
-        </div>
-        <div class="gain-track">
-          <div class="gain-fill post" id="post-score-bar" style="width:80%;"></div>
-        </div>
-      </div>
-      <div class="foot-row">
-        <span class="muted">Report generated on tactical school activity metrics.</span>
-        <div>
-          <button class="btn btn-violet" onclick="showScreen('mission-hub')" style="margin-right: 10px;">Return to mission hub</button>
-          <button class="btn btn-yellow" onclick="downloadReport()">Download report</button>
-        </div>
-      </div>
-    </div>
+    <div class="rs-wrap" id="results-body"></div>
   </div>
 
 
@@ -886,6 +871,20 @@
   </div>
 </div>
 
+<!-- REPORT PREVIEW -->
+<div class="report-overlay" id="report-modal" role="dialog" aria-modal="true" aria-labelledby="report-modal-title">
+  <div class="report-modal-box">
+    <div class="report-toolbar">
+      <div class="report-toolbar-title"><svg class="ic" aria-hidden="true"><use href="#i-file"/></svg><span id="report-modal-title">Report preview</span></div>
+      <div class="report-toolbar-actions">
+        <button type="button" class="btn btn-yellow" onclick="downloadReport()">Download PDF</button>
+        <button type="button" class="report-x" onclick="closeReportPreview()" aria-label="Close preview"><svg class="ic" aria-hidden="true"><use href="#i-x"/></svg></button>
+      </div>
+    </div>
+    <div class="report-scroll"><div class="report-paper" id="report-preview-body"></div></div>
+  </div>
+</div>
+
 <!-- LOGOUT CONFIRMATION -->
 <div class="confirm-overlay" id="logout-confirm" role="dialog" aria-modal="true" aria-labelledby="logout-confirm-title">
   <div class="confirm-box">
@@ -901,7 +900,7 @@
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 <script src="sfx.js?v=3"></script>
-<script src="app.js?v=22"></script>
+<script src="app.js?v=23"></script>
 <script src="quickgame.js?v=5"></script>
 <script src="tutorial.js?v=2"></script>
 <script src="js/auth.js?v=15"></script>

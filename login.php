@@ -61,6 +61,21 @@ try {
     session_regenerate_id(true);
     $_SESSION["user_id"] = (int)$row["id"];
 
+    // When the post-assessment result was saved (for the report). A failure here must never block login.
+    $completedAt = null;
+    try {
+        $dateStmt = $pdo->prepare(
+            "SELECT UNIX_TIMESTAMP(completed_at) AS ts FROM assessment_results WHERE user_id = ? ORDER BY id DESC LIMIT 1"
+        );
+        $dateStmt->execute([(int)$row["id"]]);
+        $dateRow = $dateStmt->fetch();
+        if ($dateRow && !empty($dateRow["ts"])) {
+            $completedAt = gmdate("c", (int)$dateRow["ts"]);
+        }
+    } catch (PDOException $e) {
+        error_log($e->getMessage());
+    }
+
     $missionProgress = json_decode(
         $row["mission_progress"] ?: "{}",
         true
@@ -86,7 +101,8 @@ try {
             "preAssessmentScore" => (int)($row["pre_assessment_score"] ?? 0),
             "postAssessmentScore" => (int)($row["post_assessment_score"] ?? 0),
             "preAssessmentCompleted" => (bool)($row["pre_assessment_completed"] ?? false),
-            "postAssessmentCompleted" => (bool)($row["post_assessment_completed"] ?? false)
+            "postAssessmentCompleted" => (bool)($row["post_assessment_completed"] ?? false),
+            "completedAt" => $completedAt
         ]
     ]);
 } catch (PDOException $e) {

@@ -1169,10 +1169,9 @@ function sendProgressToServer(payload) {
 // Saves the pre/post result (as percentages, like the Results screen) into the assessment_results table
 function saveAssessmentResult() {
   if (!USE_SERVER || !AppState.currentUser) return;
-  const total = PreAssessmentQuestions.length;
   const payload = {
-    preAssessmentPercent: Math.round((AppState.preAssessmentScore / total) * 100),
-    postAssessmentPercent: Math.round((AppState.postAssessmentScore / total) * 100)
+    preAssessmentPercent: Math.round((AppState.preAssessmentScore / PreAssessmentQuestions.length) * 100),
+    postAssessmentPercent: Math.round((AppState.postAssessmentScore / PostAssessmentQuestions.length) * 100)
   };
   saveChain = saveChain.then(async () => {
     try {
@@ -1872,8 +1871,8 @@ function showMissionScenario() {
   document.getElementById('scenario-label').textContent = scenario.title ? `Scenario ${n}/5 · ${scenario.title}` : `Scenario ${n}/5`;
   document.getElementById('mission-instruction').textContent = scenario.instruction;
   const hintEl = document.getElementById('mission-hint');
-  hintEl.textContent = scenario.hint;
-  hintEl.style.display = 'none';
+  hintEl.textContent = scenario.hint || HINT_FALLBACK;
+  closeHint(true);   // a new scenario always starts with the hint closed
   renderScenarioChips(scenario);
 
   AppState.selectedIndicators = [];
@@ -2277,18 +2276,45 @@ function updateSelectedCount() {
   document.getElementById('indicators-found').textContent = `SELECTED: ${AppState.selectedIndicators.length}`;
 }
 
-function showHint() {
-  const hintElement = document.getElementById('mission-hint');
-  const scenario = Missions[AppState.currentMission].scenarios[AppState.currentScenario];
+// ── Hint card ──
+// The hint text for each scenario lives in the Missions data (scenario.hint). The card only
+// shows it; it never reveals the answer and does not change scoring.
+const HINT_FALLBACK = 'Look closely at the sender, the link, and any pressure to act fast.';
 
-  if (hintElement.style.display === 'none') {
-    // Each scenario has its own hint written in the Missions data
-    hintElement.textContent = scenario.hint || 'Look closely at the sender, the link, and any pressure to act fast.';
-    hintElement.style.display = 'block';
-  } else {
-    hintElement.style.display = 'none';
-  }
+function setHintOpen(open, instant) {
+  const card = document.getElementById('hint-card');
+  const btn = document.getElementById('hint-btn');
+  if (!card || !btn) return;
+  card.classList.toggle('instant', !!instant);
+  card.classList.toggle('open', open);
+  card.setAttribute('aria-hidden', open ? 'false' : 'true');
+  btn.classList.toggle('active', open);
+  btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+  if (instant) void card.offsetWidth;      // apply without animating, then restore transitions
+  if (instant) card.classList.remove('instant');
 }
+
+function showHint() {
+  const card = document.getElementById('hint-card');
+  if (!card) return;
+  const opening = !card.classList.contains('open');
+  if (opening) {
+    const scenario = Missions[AppState.currentMission].scenarios[AppState.currentScenario];
+    document.getElementById('mission-hint').textContent = (scenario && scenario.hint) || HINT_FALLBACK;
+  }
+  setHintOpen(opening);
+}
+
+function closeHint(instant) { setHintOpen(false, instant); }
+
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') closeHint();
+});
+document.addEventListener('click', e => {
+  const card = document.getElementById('hint-card');
+  if (!card || !card.classList.contains('open')) return;
+  if (!e.target.closest || !e.target.closest('.hint-wrap')) closeHint();   // tap outside closes it
+});
 
 // Pop-up shown when the player submits without selecting anything (missions, Quick Game, assessments)
 function showEmptySubmit(opts) {
@@ -2564,6 +2590,7 @@ function startPostAssessment() {
 // Post-Assessment
 function initializePostAssessment() {
   AppState.postAssessmentIndex = 0;
+  AppState.postAssessmentScore = 0;   // start counting from zero (this only runs while the post-assessment is not completed)
   showPostAssessmentQuestion();
 }
 
@@ -2635,114 +2662,427 @@ function nextPostAssessment() {
   } else {
     // Post-assessment complete, mark as completed and show results
     AppState.currentUser.postAssessmentCompleted = true;
+    AppState.currentUser.completedAt = new Date().toISOString();
     saveUserProgress();
     saveAssessmentResult();
     showResults();
   }
 }
 
+// ═════════════ Results dashboard, report preview and PDF report ═════════════
+// Everything below is built from getReportData(), which only reads values the app already
+// stores (AppState and the logged-in user). The dashboard, the preview and the PDF all use
+// the same object, so they always show the same numbers.
+
+function reportEsc(v) {
+  return String(v == null ? '' : v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+}
+
+function reportDate(iso, withTime) {
+  if (!iso) return null;
+  const d = new Date(iso);
+  if (isNaN(d.getTime())) return null;
+  const opts = { year: 'numeric', month: 'long', day: 'numeric' };
+  if (withTime) { opts.hour = 'numeric'; opts.minute = '2-digit'; }
+  return d.toLocaleString('en-US', opts);
+}
+
+function getReportData() {
+  const A = AppState;
+  const user = A.currentUser || {};
+  const preTotal = PreAssessmentQuestions.length;
+  const postTotal = PostAssessmentQuestions.length;
+  const preDone = !!user.preAssessmentCompleted;
+  const postDone = !!user.postAssessmentCompleted;
+  const clampCount = (n, total) => Math.max(0, Math.min(total, Number(n) || 0));
+
+  // Assessments: a test that was not taken yet is "not taken", never 0%
+  const pre = { done: preDone, total: preTotal, correct: null, percent: null };
+  if (preDone && preTotal) {
+    pre.correct = clampCount(A.preAssessmentScore, preTotal);
+    pre.percent = Math.round((pre.correct / preTotal) * 100);
+  }
+  const post = { done: postDone, total: postTotal, correct: null, percent: null };
+  if (postDone && postTotal) {
+    post.correct = clampCount(A.postAssessmentScore, postTotal);
+    post.percent = Math.round((post.correct / postTotal) * 100);
+  }
+
+  // Improvement only exists when BOTH assessments were taken. It is in percentage points.
+  let change = null, trend = 'pending', correctChange = null;
+  if (pre.percent !== null && post.percent !== null) {
+    change = post.percent - pre.percent;
+    correctChange = post.correct - pre.correct;
+    trend = change > 0 ? 'up' : change < 0 ? 'down' : 'same';
+  }
+
+  // Missions (best score per scenario, the same numbers the Mission Hub shows)
+  const missions = Object.keys(Missions).map(id => {
+    const mp = A.missionProgress[id] || { completed: false, scenarios: [] };
+    const sum = missionScoreSummary(id);
+    let found = 0, possible = 0, wrong = 0, hasIndicators = false;
+    (mp.scenarios || []).forEach(sc => {
+      if (typeof sc.indicatorsFound === 'number' && typeof sc.totalIndicators === 'number') {
+        found += sc.indicatorsFound; possible += sc.totalIndicators; wrong += Number(sc.incorrectSelections) || 0; hasIndicators = true;
+      }
+    });
+    return {
+      id: Number(id),
+      name: Missions[id].name,
+      status: mp.completed ? 'Completed' : (mp.scenarios || []).length > 0 ? 'In progress' : 'Not started',
+      completed: !!mp.completed,
+      played: sum.played,
+      points: sum.points,
+      max: sum.max,
+      missed: sum.gain,
+      found, possible, wrong, hasIndicators
+    };
+  });
+
+  const missionsCleared = missions.filter(m => m.completed).length;
+  const scenariosDone = missions.reduce((n, m) => n + m.played, 0);
+  const totalPoints = Math.min(Number(A.score) || 0, MAX_SCORE);
+  const pointsMissed = missions.reduce((n, m) => n + m.missed, 0);
+
+  let status = 'Not started';
+  if (postDone) status = 'Training complete';
+  else if (missionsCleared === missions.length && missions.length) status = 'Missions cleared, post-assessment pending';
+  else if (preDone || scenariosDone > 0) status = 'Training in progress';
+
+  const name = [user.firstname, user.lastname].filter(Boolean).join(' ').trim();
+  return {
+    student: {
+      name: name || user.username || '',
+      studentId: user.username || '',
+      agentNumber: user.agentNumber != null && user.agentNumber !== '' ? user.agentNumber : null,
+      email: user.email || ''
+    },
+    status,
+    postDone,
+    completedAt: postDone ? (user.completedAt || null) : null,
+    generatedAt: new Date().toISOString(),
+    rank: getRank(totalPoints),
+    totalPoints,
+    maxPoints: MAX_SCORE,
+    totalPercent: MAX_SCORE ? Math.round((totalPoints / MAX_SCORE) * 100) : 0,
+    pointsMissed,
+    missionsCleared,
+    missionCount: missions.length,
+    scenariosDone,
+    scenarioTotal: TOTAL_SCENARIOS,
+    missions,
+    pre, post, change, correctChange, trend
+  };
+}
+
+// "+20", "-40" or "0" (ASCII only, so it also works inside the PDF font)
+function signed(n) { return (n > 0 ? '+' : n < 0 ? '-' : '') + Math.abs(n); }
+
+function resultHeadline(d) {
+  if (d.trend === 'up')   return { cls: 'up',   title: `Your awareness improved by ${d.change} percentage points`, sub: `Pre-assessment ${d.pre.percent}% to post-assessment ${d.post.percent}%.` };
+  if (d.trend === 'down') return { cls: 'down', title: `Your post-assessment was ${Math.abs(d.change)} percentage points lower`, sub: `Pre-assessment ${d.pre.percent}% to post-assessment ${d.post.percent}%. Replay the missions to sharpen your eye, then review the tips again.` };
+  if (d.trend === 'same') return { cls: 'same', title: 'Your awareness score stayed the same', sub: `Both assessments scored ${d.pre.percent}%.` };
+  if (!d.pre.done)        return { cls: 'wait', title: 'Pre-assessment not taken yet', sub: 'Complete the pre-assessment to set your starting score.' };
+  return { cls: 'wait', title: 'Improvement is waiting on your post-assessment', sub: d.missionsCleared === d.missionCount ? 'All missions are cleared. Take the post-assessment to measure how far you have come.' : `Clear all ${d.missionCount} missions to unlock the post-assessment.` };
+}
+
 function showResults() {
-  const prePercent = Math.round((AppState.preAssessmentScore / PreAssessmentQuestions.length) * 100);
-  const postPercent = Math.round((AppState.postAssessmentScore / PreAssessmentQuestions.length) * 100);
-  const improvement = postPercent - prePercent;
-  
-  document.getElementById('results-title').innerHTML = `Your awareness went up ${improvement} points ` + icon('trend','ic-inline');
-  document.getElementById('pre-score-display').textContent = `${prePercent}%`;
-  document.getElementById('post-score-display').textContent = `${postPercent}%`;
-  document.getElementById('pre-score-bar').style.width = `${prePercent}%`;
-  document.getElementById('post-score-bar').style.width = `${postPercent}%`;
-  
+  const d = getReportData();
+  const h = resultHeadline(d);
+  const trendIcon = d.trend === 'down' ? 'alert' : d.trend === 'up' ? 'trend' : d.trend === 'same' ? 'check' : 'target';
+  const pct = v => (v === null ? 0 : v);
+  const pctText = v => (v === null ? 'Not taken' : v + '%');
+  const detail = a => (a.correct === null ? 'Not taken yet' : `${a.correct} of ${a.total} correct`);
+
+  const changeChip = d.trend === 'pending' ? '' :
+    `<span class="rs-delta ${h.cls}">${d.trend === 'same' ? 'No change' : signed(d.change) + ' percentage points'}</span>`;
+
+  const canTakePost = d.missionsCleared === d.missionCount && d.pre.done && !d.postDone;
+
+  document.getElementById('results-body').innerHTML = `
+    <div class="rs-hero ${h.cls}">
+      <div class="rs-status"><span class="rs-dot"></span>${reportEsc(d.status)}</div>
+      <h2 id="results-title"><span class="rs-hero-icon">${icon(trendIcon)}</span>${reportEsc(h.title)}</h2>
+      <p class="rs-hero-sub">${reportEsc(h.sub)}</p>
+    </div>
+
+    <div class="rs-stats">
+      <div class="rs-stat">
+        <div class="rs-stat-top"><span class="rs-stat-ic">${icon('target')}</span><span class="rs-stat-label">Mission score</span></div>
+        <div class="rs-stat-value">${d.totalPoints}<small> / ${d.maxPoints}</small></div>
+        <div class="rs-bar"><i style="width:${d.totalPercent}%"></i></div>
+        <div class="rs-stat-note">${d.totalPercent}% &middot; ${d.pointsMissed} pts missed on played scenarios</div>
+      </div>
+      <div class="rs-stat">
+        <div class="rs-stat-top"><span class="rs-stat-ic violet">${icon('flag')}</span><span class="rs-stat-label">Missions cleared</span></div>
+        <div class="rs-stat-value">${d.missionsCleared}<small> / ${d.missionCount}</small></div>
+        <div class="rs-bar violet"><i style="width:${Math.round((d.missionsCleared / d.missionCount) * 100)}%"></i></div>
+        <div class="rs-stat-note">${d.scenariosDone} of ${d.scenarioTotal} scenarios played</div>
+      </div>
+      <div class="rs-stat">
+        <div class="rs-stat-top"><span class="rs-stat-ic coral">${icon('medal')}</span><span class="rs-stat-label">Current rank</span></div>
+        <div class="rs-stat-value rank">${reportEsc(d.rank)}</div>
+        <div class="rs-stat-note">${d.completedAt ? 'Completed ' + reportEsc(reportDate(d.completedAt)) : d.postDone ? 'Completion date not recorded' : 'Training not finished yet'}</div>
+      </div>
+    </div>
+
+    <div class="rs-grid">
+      <section class="rs-card">
+        <div class="rs-card-head"><h3>Awareness comparison</h3>${changeChip}</div>
+        <div class="rs-cmp">
+          <div class="rs-cmp-row">
+            <div class="rs-cmp-top"><span>Pre-assessment</span><b>${pctText(d.pre.percent)}</b></div>
+            <div class="rs-bar lime tall"><i style="width:${pct(d.pre.percent)}%"></i></div>
+            <div class="rs-stat-note">${detail(d.pre)}</div>
+          </div>
+          <div class="rs-cmp-row">
+            <div class="rs-cmp-top"><span>Post-assessment</span><b>${pctText(d.post.percent)}</b></div>
+            <div class="rs-bar yellow tall"><i style="width:${pct(d.post.percent)}%"></i></div>
+            <div class="rs-stat-note">${detail(d.post)}</div>
+          </div>
+        </div>
+        ${d.trend === 'pending' ? '' : `<div class="rs-cmp-foot">${d.correctChange === 0 ? 'Same number of correct answers in both assessments.' : `${signed(d.correctChange)} correct answer${Math.abs(d.correctChange) === 1 ? '' : 's'} compared with the pre-assessment.`}</div>`}
+      </section>
+
+      <section class="rs-card">
+        <div class="rs-card-head"><h3>Mission breakdown</h3></div>
+        <div class="rs-missions">
+          ${d.missions.map(m => `
+            <div class="rs-mrow">
+              <div class="rs-mtop"><span class="rs-mname">${m.id}. ${reportEsc(m.name)}</span><span class="rs-mpts">${m.played ? m.points + ' / ' + m.max : 'Not started'}</span></div>
+              <div class="rs-bar ${m.completed ? 'lime' : 'violet'}"><i style="width:${Math.round((m.points / m.max) * 100)}%"></i></div>
+            </div>`).join('')}
+        </div>
+      </section>
+    </div>
+
+    <div class="rs-actions">
+      <button class="btn btn-violet" onclick="showScreen('mission-hub')">${icon('compass')}Mission hub</button>
+      ${canTakePost ? `<button class="btn btn-primary" onclick="startPostAssessment()">${icon('target')}Take post-assessment</button>` : ''}
+      <button class="btn btn-outline" onclick="openReportPreview()">${icon('eye')}Preview report</button>
+      <button class="btn btn-yellow" onclick="downloadReport()">${icon('file')}Download report (PDF)</button>
+    </div>`;
+
   showScreen('results');
 }
+
+// ── Report preview (same data as the PDF) ──
+function buildReportPreviewHtml(d) {
+  const rows = pairs => pairs.map(([k, v]) => `<tr><th>${reportEsc(k)}</th><td>${reportEsc(v)}</td></tr>`).join('');
+  const na = 'Not available';
+  const asmt = (label, a) => `<tr><td>${label}</td><td>${a.done ? a.correct + ' of ' + a.total : 'Not taken'}</td><td>${a.done ? a.total - a.correct : '-'}</td><td>${a.percent === null ? '-' : a.percent + '%'}</td></tr>`;
+  const changeText = d.trend === 'pending' ? 'Not available until both assessments are taken'
+    : d.trend === 'same' ? 'No change (0 percentage points)'
+    : `${signed(d.change)} percentage points (${signed(d.correctChange)} correct answer${Math.abs(d.correctChange) === 1 ? '' : 's'})`;
+
+  return `
+    <div class="rp-head">
+      <img src="logo.png?v=2" alt="" class="rp-logo">
+      <div><div class="rp-brand">PHISHQUEST</div><div class="rp-sub">Training Report</div></div>
+      <div class="rp-gen">Generated<br><b>${reportEsc(reportDate(d.generatedAt))}</b></div>
+    </div>
+
+    <h4>Participant</h4>
+    <table class="rp-kv">${rows([
+      ['Name', d.student.name || na],
+      ['Student ID', d.student.studentId || na],
+      ['Agent number', d.student.agentNumber !== null ? '#' + d.student.agentNumber : na],
+      ['Email', d.student.email || na]
+    ])}</table>
+
+    <h4>Training completion</h4>
+    <table class="rp-kv">${rows([
+      ['Status', d.status],
+      ['Completion date', d.completedAt ? reportDate(d.completedAt) : d.postDone ? 'Not recorded' : 'Not completed yet'],
+      ['Missions cleared', d.missionsCleared + ' of ' + d.missionCount],
+      ['Scenarios played', d.scenariosDone + ' of ' + d.scenarioTotal],
+      ['Current rank', d.rank]
+    ])}</table>
+
+    <h4>Score summary</h4>
+    <table class="rp-kv">${rows([
+      ['Total mission score', d.totalPoints + ' / ' + d.maxPoints + ' points (' + d.totalPercent + '%)'],
+      ['Points earned', d.totalPoints],
+      ['Points missed on played scenarios', d.pointsMissed]
+    ])}</table>
+    <div class="rp-meter"><i style="width:${d.totalPercent}%"></i></div>
+
+    <h4>Assessment results</h4>
+    <table class="rp-grid">
+      <thead><tr><th>Assessment</th><th>Correct</th><th>Incorrect</th><th>Score</th></tr></thead>
+      <tbody>${asmt('Pre-assessment', d.pre)}${asmt('Post-assessment', d.post)}</tbody>
+    </table>
+    <table class="rp-kv">${rows([['Awareness change', changeText]])}</table>
+    <div class="rp-bars">
+      <div><span>Pre</span><div class="rp-meter"><i style="width:${d.pre.percent || 0}%"></i></div><b>${d.pre.percent === null ? '-' : d.pre.percent + '%'}</b></div>
+      <div><span>Post</span><div class="rp-meter post"><i style="width:${d.post.percent || 0}%"></i></div><b>${d.post.percent === null ? '-' : d.post.percent + '%'}</b></div>
+    </div>
+
+    <h4>Mission details</h4>
+    <table class="rp-grid">
+      <thead><tr><th>Mission</th><th>Status</th><th>Points</th><th>Indicators found</th><th>Wrong taps</th></tr></thead>
+      <tbody>${d.missions.map(m => `<tr><td>${m.id}. ${reportEsc(m.name)}</td><td>${m.status}</td><td>${m.points} / ${m.max}</td><td>${m.hasIndicators ? m.found + ' / ' + m.possible : '-'}</td><td>${m.hasIndicators ? m.wrong : '-'}</td></tr>`).join('')}</tbody>
+    </table>
+    <p class="rp-note">Assessment answers are recorded as a score only, so individual questions are not listed. Indicators found are the best result per scenario; wrong taps come from the latest attempt.</p>`;
+}
+
+function openReportPreview() {
+  document.getElementById('report-preview-body').innerHTML = buildReportPreviewHtml(getReportData());
+  document.getElementById('report-modal').classList.add('open');
+  document.querySelector('#report-modal .report-scroll').scrollTop = 0;
+}
+
+function closeReportPreview() {
+  document.getElementById('report-modal').classList.remove('open');
+}
+
+document.addEventListener('keydown', e => { if (e.key === 'Escape') closeReportPreview(); });
+document.addEventListener('click', e => { if (e.target && e.target.id === 'report-modal') closeReportPreview(); });
 
 // Logo used on the PDF report
 const reportLogo = new Image();
 reportLogo.src = 'logo.png?v=2';
+
+function reportFileName(d) {
+  const who = (d.student.name || d.student.studentId || 'student').replace(/[^A-Za-z0-9]+/g, '-').replace(/^-+|-+$/g, '') || 'student';
+  const day = new Date().toISOString().slice(0, 10);
+  return `PhishQuest-Training-Report_${who}_${day}.pdf`;
+}
 
 function downloadReport() {
   if (!window.jspdf) {
     alert('The PDF tool did not load. Check your internet connection and refresh the page.');
     return;
   }
-
-  const user = AppState.currentUser;
-  const prePercent = Math.round((AppState.preAssessmentScore / PreAssessmentQuestions.length) * 100);
-  const postPercent = Math.round((AppState.postAssessmentScore / PreAssessmentQuestions.length) * 100);
-  const improvement = postPercent - prePercent;
-
+  const d = getReportData();
   const doc = new window.jspdf.jsPDF({ unit: 'mm', format: 'a4' });
-  let y = 0;
+  const L = 18, R = 192, PAGE_H = 297, BOTTOM = 278;
+  let y = 0, page = 1;
+  const na = 'Not available';
 
-  // Header band
-  doc.setFillColor(27, 16, 48);
-  doc.rect(0, 0, 210, 38, 'F');
-  doc.setFont('helvetica', 'bold');
-  doc.setTextColor(198, 255, 61);
-  doc.setFontSize(22);
-  let titleX = 18;
-  if (reportLogo.complete && reportLogo.naturalWidth) {
-    try {
-      doc.addImage(reportLogo, 'PNG', 16, 9, 20, 20);
-      titleX = 41;
-    } catch (e) { /* the report still works without the logo */ }
-  }
-  doc.text('PHISHQUEST', titleX, 18);
-  doc.setFont('helvetica', 'normal');
-  doc.setTextColor(255, 255, 255);
-  doc.setFontSize(11);
-  doc.text('Training Report', titleX, 27);
-  doc.text('Generated: ' + new Date().toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' }), 192, 27, { align: 'right' });
-  y = 50;
-
+  const header = () => {
+    doc.setFillColor(27, 16, 48);
+    doc.rect(0, 0, 210, 38, 'F');
+    doc.setFillColor(124, 77, 255);
+    doc.rect(0, 38, 210, 1.6, 'F');
+    let titleX = 18;
+    if (reportLogo.complete && reportLogo.naturalWidth) {
+      try { doc.addImage(reportLogo, 'PNG', 16, 9, 20, 20); titleX = 41; } catch (e) { /* report still works without the logo */ }
+    }
+    doc.setFont('helvetica', 'bold'); doc.setTextColor(198, 255, 61); doc.setFontSize(22);
+    doc.text('PHISHQUEST', titleX, 19);
+    doc.setFont('helvetica', 'normal'); doc.setTextColor(255, 255, 255); doc.setFontSize(11);
+    doc.text('Training Report', titleX, 27);
+    doc.setFontSize(9); doc.setTextColor(200, 190, 230);
+    doc.text('Generated', R, 17, { align: 'right' });
+    doc.setFontSize(11); doc.setTextColor(255, 255, 255);
+    doc.text(reportDate(d.generatedAt), R, 24, { align: 'right' });
+    y = 52;
+  };
+  const footer = n => {
+    doc.setFont('helvetica', 'normal'); doc.setFontSize(8.5); doc.setTextColor(140, 130, 165);
+    doc.setDrawColor(225, 220, 240); doc.setLineWidth(0.3); doc.line(L, 285, R, 285);
+    doc.text('PhishQuest - Phishing Awareness Training', L, 290);
+    doc.text('Page ' + n, R, 290, { align: 'right' });
+  };
+  const need = h => {
+    if (y + h > BOTTOM) { footer(page); doc.addPage(); page++; y = 20; }
+  };
   const section = title => {
-    doc.setFont('helvetica', 'bold');
-    doc.setFontSize(12);
-    doc.setTextColor(91, 47, 224);
-    doc.text(title, 18, y);
-    doc.setDrawColor(124, 77, 255);
-    doc.setLineWidth(0.5);
-    doc.line(18, y + 2.5, 192, y + 2.5);
+    need(24);
+    doc.setFont('helvetica', 'bold'); doc.setFontSize(12); doc.setTextColor(91, 47, 224);
+    doc.text(title.toUpperCase(), L, y);
+    doc.setDrawColor(124, 77, 255); doc.setLineWidth(0.5); doc.line(L, y + 2.5, R, y + 2.5);
     y += 10;
   };
-
   const row = (label, value) => {
-    doc.setFontSize(11);
-    doc.setFont('helvetica', 'normal');
-    doc.setTextColor(95, 90, 115);
-    doc.text(label, 18, y);
-    doc.setFont('helvetica', 'bold');
-    doc.setTextColor(27, 16, 48);
-    doc.text(String(value), 192, y, { align: 'right' });
-    y += 7.5;
+    const lines = doc.splitTextToSize(String(value), 105);
+    need(7.5 * lines.length);
+    doc.setFontSize(10.5); doc.setFont('helvetica', 'normal'); doc.setTextColor(95, 90, 115);
+    doc.text(label, L, y);
+    doc.setFont('helvetica', 'bold'); doc.setTextColor(27, 16, 48);
+    doc.text(lines, R, y, { align: 'right' });
+    y += 7 * lines.length + 0.5;
+  };
+  const bar = (label, percent, rgb, valueText) => {
+    need(14);
+    doc.setFont('helvetica', 'normal'); doc.setFontSize(10); doc.setTextColor(95, 90, 115);
+    doc.text(label, L, y);
+    doc.setFont('helvetica', 'bold'); doc.setTextColor(27, 16, 48);
+    doc.text(valueText, R, y, { align: 'right' });
+    doc.setFillColor(232, 227, 245); doc.roundedRect(L, y + 2.5, R - L, 3.6, 1.8, 1.8, 'F');
+    if (percent > 0) { doc.setFillColor(rgb[0], rgb[1], rgb[2]); doc.roundedRect(L, y + 2.5, Math.max(3.6, (R - L) * percent / 100), 3.6, 1.8, 1.8, 'F'); }
+    y += 13;
+  };
+  const table = (cols, data) => {
+    // cols: [{ t: title, x: left edge, align }]
+    need(16);
+    doc.setFillColor(243, 240, 252); doc.rect(L, y - 5, R - L, 8, 'F');
+    doc.setFont('helvetica', 'bold'); doc.setFontSize(9.5); doc.setTextColor(91, 47, 224);
+    cols.forEach(c => doc.text(c.t, c.align === 'right' ? c.x : c.x, y, { align: c.align || 'left' }));
+    y += 8;
+    doc.setFont('helvetica', 'normal'); doc.setFontSize(10); doc.setTextColor(27, 16, 48);
+    data.forEach(r => {
+      need(8);
+      r.forEach((cell, i) => doc.text(String(cell), cols[i].x, y, { align: cols[i].align || 'left' }));
+      doc.setDrawColor(235, 231, 246); doc.setLineWidth(0.2); doc.line(L, y + 2.4, R, y + 2.4);
+      y += 7.5;
+    });
+    y += 2;
   };
 
-  section('PARTICIPANT');
-  row('Name', [user.firstname, user.lastname].filter(Boolean).join(' ') || user.username);
-  row('Student ID', user.username);
-  row('Agent number', '#' + user.agentNumber);
-  row('Email', user.email);
-  y += 5;
+  header();
 
-  section('ASSESSMENT RESULTS');
-  row('Pre-assessment score', prePercent + '%');
-  row('Post-assessment score', postPercent + '%');
-  row('Improvement', (improvement > 0 ? '+' : '') + improvement + ' points');
-  y += 5;
+  section('Participant');
+  row('Name', d.student.name || na);
+  row('Student ID', d.student.studentId || na);
+  row('Agent number', d.student.agentNumber !== null ? '#' + d.student.agentNumber : na);
+  row('Email', d.student.email || na);
+  y += 4;
 
-  section('MISSION PROGRESS');
-  row('Total score', AppState.score + ' / ' + MAX_SCORE);
-  row('Scenarios completed', AppState.scenariosCompleted + ' / ' + TOTAL_SCENARIOS);
-  row('Current rank', getRank(AppState.score));
-  y += 5;
+  section('Training completion');
+  row('Status', d.status);
+  row('Completion date', d.completedAt ? reportDate(d.completedAt) : d.postDone ? 'Not recorded' : 'Not completed yet');
+  row('Missions cleared', d.missionsCleared + ' of ' + d.missionCount);
+  row('Scenarios played', d.scenariosDone + ' of ' + d.scenarioTotal);
+  row('Current rank', d.rank);
+  y += 4;
 
-  section('MISSION DETAILS');
-  Object.keys(Missions).forEach(id => {
-    const mp = AppState.missionProgress[id];
-    const status = mp.completed ? 'Completed' : mp.scenarios.length > 0 ? 'In Progress' : 'Not Started';
-    row(Missions[id].name, status + '  |  ' + missionScoreSummary(id).points + ' / ' + (SCENARIOS_PER_MISSION * POINTS_PER_SCENARIO) + ' pts');
-  });
+  section('Score summary');
+  row('Total mission score', d.totalPoints + ' / ' + d.maxPoints + ' points (' + d.totalPercent + '%)');
+  row('Points earned', d.totalPoints);
+  row('Points missed on played scenarios', d.pointsMissed);
+  bar('Mission score', d.totalPercent, [124, 77, 255], d.totalPercent + '%');
+  y += 2;
 
-  doc.save('phishquest-report-' + user.username + '.pdf');
+  section('Assessment results');
+  table(
+    [{ t: 'Assessment', x: L }, { t: 'Correct', x: 100, align: 'right' }, { t: 'Incorrect', x: 138, align: 'right' }, { t: 'Score', x: R - 2, align: 'right' }],
+    [
+      ['Pre-assessment', d.pre.done ? d.pre.correct + ' of ' + d.pre.total : 'Not taken', d.pre.done ? d.pre.total - d.pre.correct : '-', d.pre.percent === null ? '-' : d.pre.percent + '%'],
+      ['Post-assessment', d.post.done ? d.post.correct + ' of ' + d.post.total : 'Not taken', d.post.done ? d.post.total - d.post.correct : '-', d.post.percent === null ? '-' : d.post.percent + '%']
+    ]
+  );
+  bar('Pre-assessment', d.pre.percent || 0, [141, 190, 20], d.pre.percent === null ? 'Not taken' : d.pre.percent + '%');
+  bar('Post-assessment', d.post.percent || 0, [240, 170, 20], d.post.percent === null ? 'Not taken' : d.post.percent + '%');
+  row('Awareness change', d.trend === 'pending' ? 'Not available until both assessments are taken'
+    : d.trend === 'same' ? 'No change (0 percentage points)'
+    : signed(d.change) + ' percentage points (' + signed(d.correctChange) + ' correct answer' + (Math.abs(d.correctChange) === 1 ? '' : 's') + ')');
+  y += 4;
+
+  section('Mission details');
+  table(
+    [{ t: 'Mission', x: L }, { t: 'Status', x: 82 }, { t: 'Points', x: 124, align: 'right' }, { t: 'Indicators', x: 156, align: 'right' }, { t: 'Wrong taps', x: R - 2, align: 'right' }],
+    d.missions.map(m => [m.id + '. ' + m.name, m.status, m.points + ' / ' + m.max, m.hasIndicators ? m.found + ' / ' + m.possible : '-', m.hasIndicators ? m.wrong : '-'])
+  );
+
+  doc.setFont('helvetica', 'italic'); doc.setFontSize(8.5); doc.setTextColor(120, 112, 145);
+  const note = doc.splitTextToSize('Assessment answers are recorded as a score only, so individual questions are not listed. Indicators found are the best result per scenario; wrong taps come from the latest attempt.', R - L);
+  need(note.length * 4 + 2);
+  doc.text(note, L, y);
+
+  footer(page);
+  doc.save(reportFileName(d));
 }
 
 // Restore the logged-in user after a refresh
